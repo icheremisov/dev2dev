@@ -60,7 +60,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
     }
 
     let config = DTDAnalyticsConfiguration()
-    
+
     if let configMap = args["configuration"] as? [String: Any] {
       if let currentLevel = configMap["currentLevel"] as? Int {
         config.currentLevel = NSNumber(value: currentLevel)
@@ -74,9 +74,6 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       if let logLevel = configMap["logLevel"] as? String {
         config.logLevel = parseLogLevel(logLevel)
       }
-      if let applicationVersion = configMap["applicationVersion"] as? String {
-        config.applicationVersion = applicationVersion
-      }
     }
 
     DTDAnalytics.initialize(applicationKey: applicationKey, configuration: config)
@@ -89,7 +86,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "userId is required", details: nil))
       return
     }
-    DTDAnalytics.setUserId(userId)
+    DTDAnalytics.setUserId(userId: userId)
     result(nil)
   }
 
@@ -99,7 +96,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "level is required", details: nil))
       return
     }
-    DTDAnalytics.setCurrentLevel(level)
+    DTDAnalytics.setCurrentLevel(currentLevel: level)
     result(nil)
   }
 
@@ -109,8 +106,8 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "status is required", details: nil))
       return
     }
-    let trackingStatus: DTDTrackingStatus = status == "enable" ? .enable : .disable
-    DTDAnalytics.setTrackingAvailability(trackingStatus)
+    let enabled = (status == "enable")
+    DTDAnalytics.setTrackingAvailability(value: enabled)
     result(nil)
   }
 
@@ -125,8 +122,26 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "eventName is required", details: nil))
       return
     }
-    let parameters = args["parameters"] as? [String: Any]
-    DTDAnalytics.customEvent(eventName, parameters: parameters)
+    if let parameters = args["parameters"] as? [String: Any], !parameters.isEmpty {
+      let eventParams = DTDCustomEventParameters()
+      for (key, value) in parameters {
+        switch value {
+        case let boolValue as Bool:
+          eventParams.add(key: key, value: boolValue)
+        case let intValue as Int:
+          eventParams.add(key: key, value: intValue)
+        case let doubleValue as Double:
+          eventParams.add(key: key, value: doubleValue)
+        case let stringValue as String:
+          eventParams.add(key: key, value: stringValue)
+        default:
+          continue
+        }
+      }
+      DTDAnalytics.customEvent(eventName: eventName, parameters: eventParams)
+    } else {
+      DTDAnalytics.customEvent(eventName: eventName)
+    }
     result(nil)
   }
 
@@ -137,9 +152,18 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "currencyName and currencyAmount are required", details: nil))
       return
     }
-    let accType = args["accType"] as? String
-    let purchaseType = args["purchaseType"] as? String
-    DTDAnalytics.currencyAccrual(currencyName: currencyName, currencyAmount: currencyAmount, accType: accType, purchaseType: purchaseType)
+    let accType = (args["accType"] as? String)?.lowercased() ?? "earned"
+    let purchaseType = args["purchaseType"] as? String ?? "unknown"
+
+    let amountInt = Int(currencyAmount)
+    let accrualType: DTDAccrualType = accType == "bought" ? .bought : .earned
+
+    DTDAnalytics.currencyAccrual(
+      currencyName: currencyName,
+      currencyAmount: amountInt,
+      source: purchaseType,
+      accrualType: accrualType
+    )
     result(nil)
   }
 
@@ -153,7 +177,16 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "All purchase parameters are required", details: nil))
       return
     }
-    DTDAnalytics.currencyPurchase(purchaseType: purchaseType, purchaseAmount: purchaseAmount, purchaseName: purchaseName, currencyName: currencyName, currencyAmount: currencyAmount)
+    // macOS SDK не содержит метода currencyPurchase, используем virtualCurrencyPayment
+    let amountInt = Int(currencyAmount)
+    let priceInt = Int(purchaseAmount)
+    DTDAnalytics.virtualCurrencyPayment(
+      purchaseId: purchaseName,
+      purchaseType: purchaseType,
+      purchaseAmount: amountInt,
+      purchasePrice: priceInt,
+      purchaseCurrency: currencyName
+    )
     result(nil)
   }
 
@@ -168,33 +201,35 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
   }
 
   private func tutorialBegin(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let tutorialId = args["tutorialId"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "tutorialId is required", details: nil))
-      return
-    }
-    DTDAnalytics.tutorialBegin(tutorialId: tutorialId)
-    result(nil)
+    // В macOS SDK нет явного API для начала/завершения туториала.
+    // Отдаём понятную ошибку, чтобы избежать путаницы с поддержкой.
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "tutorialBegin is not supported on macOS",
+        details: "Use DTDAnalytics.tutorial(step:) indirectly only if вы реализуете свою обёртку."
+      )
+    )
   }
 
   private func tutorialComplete(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let tutorialId = args["tutorialId"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "tutorialId is required", details: nil))
-      return
-    }
-    DTDAnalytics.tutorialComplete(tutorialId: tutorialId)
-    result(nil)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "tutorialComplete is not supported on macOS",
+        details: "Use DTDAnalytics.tutorial(step:) indirectly only if вы реализуете свою обёртку."
+      )
+    )
   }
 
   private func setUserAttributes(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let attributes = args["attributes"] as? [String: Any] else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "attributes are required", details: nil))
-      return
-    }
-    DTDAnalytics.setUserAttributes(attributes)
-    result(nil)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "setUserAttributes is not supported on macOS",
+        details: "User attributes API is not available in macOS DTDAnalytics SDK 2.x."
+      )
+    )
   }
 
   private func getPushToken(result: @escaping FlutterResult) {
@@ -203,49 +238,53 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
   }
 
   private func sendPushToken(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let token = args["token"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "token is required", details: nil))
-      return
-    }
-    DTDAnalytics.sendPushToken(token)
-    result(nil)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "sendPushToken is not supported on macOS",
+        details: "Push tokens should be handled via APNs on macOS; DTDAnalytics does not expose this API."
+      )
+    )
   }
 
   private func getABTestValue(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let testName = args["testName"] as? String,
-          let key = args["key"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "testName and key are required", details: nil))
-      return
-    }
-    let value = DTDAnalytics.getABTestValue(testName: testName, key: key)
-    result(value)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "getABTestValue is not supported on macOS",
+        details: "A/B testing APIs are not available in macOS DTDAnalytics SDK 2.x."
+      )
+    )
   }
 
   private func getABTestValues(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let testName = args["testName"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "testName is required", details: nil))
-      return
-    }
-    let values = DTDAnalytics.getABTestValues(testName: testName)
-    result(values)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "getABTestValues is not supported on macOS",
+        details: "A/B testing APIs are not available in macOS DTDAnalytics SDK 2.x."
+      )
+    )
   }
 
   private func getRemoteConfigValue(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let key = args["key"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "key is required", details: nil))
-      return
-    }
-    let value = DTDAnalytics.getRemoteConfigValue(key: key)
-    result(value)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "getRemoteConfigValue is not supported on macOS",
+        details: "Remote config APIs are not available in macOS DTDAnalytics SDK 2.x."
+      )
+    )
   }
 
   private func getRemoteConfigValues(result: @escaping FlutterResult) {
-    let values = DTDAnalytics.getRemoteConfigValues()
-    result(values)
+    result(
+      FlutterError(
+        code: "UNSUPPORTED_METHOD",
+        message: "getRemoteConfigValues is not supported on macOS",
+        details: "Remote config APIs are not available in macOS DTDAnalytics SDK 2.x."
+      )
+    )
   }
 
   private func parseLogLevel(_ level: String) -> DTDLogLevel {

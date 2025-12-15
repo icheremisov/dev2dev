@@ -78,7 +78,15 @@ repositories {
 
 #### macOS
 
-Download `DTDAnalytics.xcframework` from the [devtodev repository](https://github.com/devtodev/analytics-ios-sdk) and add it to your macOS project.
+Download `DTDAnalytics.xcframework` from the [devtodev macOS SDK repository](https://github.com/devtodev-analytics/macos-sdk-2.0) (latest version: 2.5.1) and add it to your macOS project:
+
+1. Download the latest release from https://github.com/devtodev-analytics/macos-sdk-2.0/releases
+2. Extract `DTDAnalytics.xcframework` from the downloaded archive
+3. Add the framework to your `macos/Runner.xcodeproj`:
+   - Open `macos/Runner.xcodeproj` in Xcode
+   - Drag `DTDAnalytics.xcframework` into the project navigator
+   - Make sure "Copy items if needed" is checked
+   - Add it to the "Frameworks, Libraries, and Embedded Content" section in the target's General settings
 
 #### Windows
 

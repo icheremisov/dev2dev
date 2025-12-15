@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.description      = <<-DESC
 Flutter plugin wrapper for devtodev SDK 2.0+ supporting iOS, Android, macOS, Windows, and Web platforms.
                        DESC
-  s.homepage         = 'https://github.com/devtodev/flutter-sdk'
+  s.homepage         = 'https://cocoapods.org/pods/DTDAnalytics'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'devtodev' => 'support@devtodev.com' }
   s.source           = { :path => '.' }
