@@ -30,6 +30,21 @@ Then run:
 flutter pub get
 ```
 
+### Install from Git repository
+
+If you want to use the package directly from the Git repository (for example, before it is published to pub.dev), add the following to your `pubspec.yaml`:
+
+```yaml
+dependencies:
+  devtodev:
+    git:
+      url: https://github.com/icheremisov/dev2dev.git
+      ref: main
+```
+
+
+
+
 ### Platform-specific setup
 
 #### iOS

@@ -1,0 +1,58 @@
+group 'com.devtodev.devtodev'
+version '1.0.0'
+
+buildscript {
+    ext.kotlin_version = '1.9.0'
+    repositories {
+        google()
+        mavenCentral()
+    }
+
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.1.0'
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+apply plugin: 'kotlin-android'
+
+android {
+    namespace 'com.devtodev.devtodev'
+    compileSdk 34
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = '1.8'
+    }
+
+    sourceSets {
+        main.java.srcDirs += 'src/main/kotlin'
+    }
+
+    defaultConfig {
+        minSdk 21
+    }
+}
+
+dependencies {
+    // Note: devtodev SDK dependencies should be added when actual SDK is available
+    // For now, commenting out to allow structure validation
+    // implementation 'com.google.code.gson:gson:2.10.1'
+    // implementation 'com.google.android.gms:play-services-ads-identifier:18.0.1'
+    // implementation 'com.devtodev:android-google:1.0.1'
+    // implementation 'com.devtodev:android-analytics:2.2.3'
+    // implementation 'com.android.installreferrer:installreferrer:2.2'
+}
+

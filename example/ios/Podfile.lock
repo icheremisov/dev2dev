@@ -1,0 +1,31 @@
+PODS:
+  - devtodev (1.0.0):
+    - DTDAnalytics (~> 2.0.0)
+    - Flutter
+  - DTDAnalytics (2.0.0):
+    - DTDAnalytics/Main (= 2.0.0)
+  - DTDAnalytics/Main (2.0.0)
+  - Flutter (1.0.0)
+
+DEPENDENCIES:
+  - devtodev (from `.symlinks/plugins/devtodev/ios`)
+  - Flutter (from `Flutter`)
+
+SPEC REPOS:
+  trunk:
+    - DTDAnalytics
+
+EXTERNAL SOURCES:
+  devtodev:
+    :path: ".symlinks/plugins/devtodev/ios"
+  Flutter:
+    :path: Flutter
+
+SPEC CHECKSUMS:
+  devtodev: a3ceaebc626fce2b5c035cb3986af2f423e71fb7
+  DTDAnalytics: 45cf4a0962bf4c503c10411a6f0025db2afbe2fe
+  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+
+PODFILE CHECKSUM: ff9ad2ec3bf53af900abf7184fa166ce7710baca
+
+COCOAPODS: 1.16.2
