@@ -3,16 +3,32 @@ import 'package:devtodev/devtodev.dart';
 import 'package:devtodev/src/models/dtd_analytics_configuration.dart';
 import 'package:devtodev/src/models/dtd_log_level.dart';
 import 'package:devtodev/src/models/dtd_tracking_status.dart';
+import 'package:flutter/services.dart';
 
 /// Интеграционные тесты для проверки работы плагина
-/// 
+///
 /// Эти тесты проверяют полный цикл работы методов плагина
 /// и их взаимодействие с нативными платформами.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  const MethodChannel channel = MethodChannel('devtodev');
+
+  setUp(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (MethodCall methodCall) async {
+      // Mock responses для всех методов
+      return null;
+    });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
+
   group('Integration Tests - Full Workflow', () {
-    test('Complete user journey', () async {
+    test('Complete user journey', () {
       // 1. Инициализация
       final config = DTDAnalyticsConfiguration(
         logLevel: DTDLogLevel.info,
@@ -21,234 +37,273 @@ void main() {
         trackingAvailability: DTDTrackingStatus.enable,
       );
 
-      await Devtodev.initialize(
-        applicationKey: 'test_integration_key',
-        configuration: config,
-      );
+      Devtodev.initialize('test_integration_key', configuration: config);
 
       // 2. Установка пользовательских данных
-      await Devtodev.setUserId('integration_test_user');
-      await Devtodev.setCurrentLevel(1);
+      Devtodev.setUserId('integration_test_user');
+      Devtodev.setCurrentLevel(1);
 
       // 3. Отслеживание событий
-      await Devtodev.customEvent('user_started_session');
-      await Devtodev.customEvent('user_opened_menu', parameters: {
-        'menu_type': 'main',
-        'timestamp': DateTime.now().millisecondsSinceEpoch,
-      });
+      final eventParams = DTDCustomEventParameters()
+        ..addString('menu_type', 'main')
+        ..addInt('timestamp', DateTime.now().millisecondsSinceEpoch);
+      Devtodev.customEvent('user_started_session');
+      Devtodev.customEvent('user_opened_menu', parameters: eventParams);
 
       // 4. Отслеживание валюты
-      await Devtodev.currencyAccrual(
-        currencyName: 'coins',
-        currencyAmount: 100.0,
-        accType: 'quest_reward',
-        purchaseType: 'earned',
+      Devtodev.currencyAccrual(
+        'coins',
+        100,
+        'quest_reward',
+        DTDAccrualType.earned,
       );
 
       // 5. Отслеживание уровня
-      await Devtodev.levelUp(level: 2);
+      Devtodev.levelUp(2);
 
       // 6. Отслеживание туториала
-      await Devtodev.tutorialBegin('tutorial_1');
-      await Devtodev.tutorialComplete('tutorial_1');
+      Devtodev.tutorial(1);
 
-      // 7. Установка атрибутов пользователя
-      await Devtodev.setUserAttributes({
-        'age': 25,
-        'country': 'US',
-        'premium': false,
-      });
+      // 7. Установка данных пользователя через UserCard
+      Devtodev.userCard.set('age', 25);
+      Devtodev.userCard.set('country', 'US');
+      Devtodev.userCard.set('premium', false);
 
-      // 8. Покупка валюты
-      await Devtodev.currencyPurchase(
-        purchaseType: 'in_app',
-        purchaseAmount: 4.99,
-        purchaseName: 'coins_pack_small',
-        currencyName: 'coins',
-        currencyAmount: 500.0,
+      // 8. Виртуальная покупка валюты
+      Devtodev.virtualCurrencyPayment(
+        'purchase_1',
+        'in_app',
+        500,
+        purchasePrice: 499,
+        purchaseCurrency: 'USD',
+        resources: {'coins': 500},
       );
 
       // Если все методы выполнились без исключений, тест пройден
       expect(true, isTrue);
     });
 
-    test('Game progression workflow', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Game progression workflow', () {
+      Devtodev.initialize('test_key');
 
       // Начало уровня
-      await Devtodev.setCurrentLevel(5);
-      await Devtodev.customEvent('level_started', parameters: {
-        'level_id': 5,
-        'difficulty': 'normal',
-      });
+      Devtodev.setCurrentLevel(5);
+      final startParams = DTDCustomEventParameters()
+        ..addInt('level_id', 5)
+        ..addString('difficulty', 'normal');
+      Devtodev.customEvent('level_started', parameters: startParams);
+
+      // Начало прогрессии
+      final progressionStartParams = DTDStartProgressionEventParameters()
+        ..source = 'level_5'
+        ..setDifficulty(1);
+      Devtodev.startProgressionEvent('level_5',
+          parameters: progressionStartParams);
 
       // Прогресс в уровне
-      await Devtodev.currencyAccrual(
-        currencyName: 'points',
-        currencyAmount: 50.0,
-        accType: 'enemy_kill',
-        purchaseType: 'earned',
+      Devtodev.currencyAccrual(
+        'points',
+        50,
+        'enemy_kill',
+        DTDAccrualType.earned,
       );
 
       // Завершение уровня
-      await Devtodev.levelUp(level: 6);
-      await Devtodev.customEvent('level_completed', parameters: {
-        'level_id': 5,
-        'score': 1000,
-        'time_spent': 120,
-      });
+      Devtodev.levelUp(6);
+      final finishParams = DTDFinishProgressionEventParameters(
+        successfulCompletion: true,
+        duration: 120,
+        spent: {},
+        earned: {'exp': 100},
+      );
+      Devtodev.finishProgressionEvent('level_5', parameters: finishParams);
+
+      final completeParams = DTDCustomEventParameters()
+        ..addInt('level_id', 5)
+        ..addInt('score', 1000)
+        ..addInt('time_spent', 120);
+      Devtodev.customEvent('level_completed', parameters: completeParams);
     });
 
-    test('User attributes workflow', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('User attributes workflow', () {
+      Devtodev.initialize('test_key');
 
-      // Установка базовых атрибутов
-      await Devtodev.setUserAttributes({
-        'name': 'Test User',
-        'email': 'test@example.com',
-      });
+      // Установка базовых атрибутов через UserCard
+      Devtodev.userCard.set('name', 'Test User');
+      Devtodev.userCard.set('email', 'test@example.com');
 
       // Обновление атрибутов
-      await Devtodev.setUserAttributes({
-        'age': 30,
-        'premium': true,
-      });
+      Devtodev.userCard.set('age', 30);
+      Devtodev.userCard.set('premium', true);
 
-      // Установка зарезервированных атрибутов
-      await Devtodev.setUserAttributes({
-        'gender': 'male',
-        'age': 30,
-        'cheater': false,
-      });
+      // Установка зарезервированных атрибутов (iOS только)
+      Devtodev.userCard.setName('John Doe');
+      Devtodev.userCard.setEmail('john@example.com');
+      Devtodev.userCard.setGender(DTDGender.male);
+      Devtodev.userCard.setAge(30);
+      Devtodev.userCard.setCheater(false);
     });
 
-    test('Currency tracking workflow', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Currency tracking workflow', () {
+      Devtodev.initialize('test_key');
 
       // Начисление валюты
-      await Devtodev.currencyAccrual(
-        currencyName: 'gold',
-        currencyAmount: 1000.0,
-        accType: 'quest',
-        purchaseType: 'earned',
+      Devtodev.currencyAccrual(
+        'gold',
+        1000,
+        'quest',
+        DTDAccrualType.earned,
       );
 
-      // Покупка валюты
-      await Devtodev.currencyPurchase(
-        purchaseType: 'in_app',
-        purchaseAmount: 9.99,
-        purchaseName: 'gold_pack_large',
-        currencyName: 'gold',
-        currencyAmount: 5000.0,
+      // Виртуальная покупка валюты
+      Devtodev.virtualCurrencyPayment(
+        'purchase_1',
+        'in_app',
+        5000,
+        purchasePrice: 999,
+        purchaseCurrency: 'USD',
+        resources: {'gold': 5000},
+      );
+
+      // Реальная покупка
+      Devtodev.realCurrencyPayment(
+        'order_1',
+        9.99,
+        'gold_pack_large',
+        'USD',
       );
 
       // Трата валюты (отслеживается через customEvent)
-      await Devtodev.customEvent('currency_spent', parameters: {
-        'currency_name': 'gold',
-        'amount': 500.0,
-        'item_purchased': 'weapon_upgrade',
-      });
+      final spendParams = DTDCustomEventParameters()
+        ..addString('currency_name', 'gold')
+        ..addDouble('amount', 500.0)
+        ..addString('item_purchased', 'weapon_upgrade');
+      Devtodev.customEvent('currency_spent', parameters: spendParams);
     });
 
-    test('Tutorial tracking workflow', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Tutorial tracking workflow', () {
+      Devtodev.initialize('test_key');
 
-      // Начало туториала
-      await Devtodev.tutorialBegin('tutorial_intro');
+      // Отслеживание шагов туториала
+      Devtodev.tutorial(1);
 
       // Промежуточные шаги (можно отслеживать через customEvent)
-      await Devtodev.customEvent('tutorial_step', parameters: {
-        'tutorial_id': 'tutorial_intro',
-        'step': 1,
-      });
+      final stepParams = DTDCustomEventParameters()
+        ..addString('tutorial_id', 'tutorial_intro')
+        ..addInt('step', 1);
+      Devtodev.customEvent('tutorial_step', parameters: stepParams);
 
-      // Завершение туториала
-      await Devtodev.tutorialComplete('tutorial_intro');
+      Devtodev.tutorial(2);
+      Devtodev.tutorial(3);
     });
 
-    test('Error handling workflow', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Social network workflow', () {
+      Devtodev.initialize('test_key');
 
-      // Тест с пустыми значениями
-      await Devtodev.setUserId('');
-      await Devtodev.setCurrentLevel(0);
-      await Devtodev.customEvent('');
+      // Подключение к социальной сети
+      Devtodev.socialNetworkConnect(DTDSocialNetwork.facebook);
 
-      // Тест с некорректными типами данных
-      await Devtodev.setUserAttributes({
-        'string_value': 'test',
-        'int_value': 123,
-        'double_value': 45.67,
-        'bool_value': true,
-      });
+      // Публикация в социальной сети
+      Devtodev.socialNetworkPost(
+          DTDSocialNetwork.twitter, 'Shared achievement');
+    });
+
+    test('Ad impression workflow', () {
+      Devtodev.initialize('test_key');
+
+      // Отслеживание показа рекламы
+      Devtodev.adImpression('admob', 0.05, placement: 'banner', unit: 'unit1');
+      Devtodev.adImpression('admob', 0.10,
+          placement: 'interstitial', unit: 'unit2');
     });
   });
 
   group('Integration Tests - Edge Cases', () {
-    test('Multiple rapid calls', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Multiple rapid calls', () {
+      Devtodev.initialize('test_key');
 
       // Быстрые последовательные вызовы
       for (int i = 0; i < 10; i++) {
-        await Devtodev.customEvent('rapid_event_$i');
+        Devtodev.customEvent('rapid_event_$i');
       }
     });
 
-    test('Large parameter sets', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Large parameter sets', () {
+      Devtodev.initialize('test_key');
 
-      final largeParams = <String, dynamic>{};
+      final largeParams = DTDCustomEventParameters();
       for (int i = 0; i < 50; i++) {
-        largeParams['param_$i'] = 'value_$i';
+        largeParams.addString('param_$i', 'value_$i');
       }
 
-      await Devtodev.customEvent('large_event', parameters: largeParams);
+      Devtodev.customEvent('large_event', parameters: largeParams);
     });
 
-    test('Unicode and special characters', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Unicode and special characters', () {
+      Devtodev.initialize('test_key');
 
-      await Devtodev.setUserId('用户_123');
-      await Devtodev.customEvent('事件_测试', parameters: {
-        '参数': '值',
-        'emoji': '🎮',
-      });
-      await Devtodev.setUserAttributes({
-        'name': 'Иван Иванов',
-        'description': 'Тестовый пользователь',
-      });
+      Devtodev.setUserId('用户_123');
+      final params = DTDCustomEventParameters()
+        ..addString('参数', '值')
+        ..addString('emoji', '🎮');
+      Devtodev.customEvent('事件_测试', parameters: params);
+      Devtodev.userCard.set('name', 'Иван Иванов');
+      Devtodev.userCard.set('description', 'Тестовый пользователь');
     });
 
-    test('Very long strings', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Very long strings', () {
+      Devtodev.initialize('test_key');
 
       final longString = 'a' * 1000;
-      await Devtodev.setUserId(longString);
-      await Devtodev.customEvent('long_event', parameters: {
-        'long_param': longString,
-      });
+      Devtodev.setUserId(longString);
+      final params = DTDCustomEventParameters()
+        ..addString('long_param', longString);
+      Devtodev.customEvent('long_event', parameters: params);
     });
 
-    test('Negative and zero values', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Negative and zero values', () {
+      Devtodev.initialize('test_key');
 
-      await Devtodev.setCurrentLevel(0);
-      await Devtodev.setCurrentLevel(-1);
-      await Devtodev.currencyAccrual(
-        currencyName: 'coins',
-        currencyAmount: 0.0,
+      Devtodev.setCurrentLevel(0);
+      Devtodev.setCurrentLevel(-1);
+      Devtodev.currencyAccrual('coins', 0, 'test', DTDAccrualType.earned);
+      Devtodev.currencyAccrual('coins', -100, 'test', DTDAccrualType.earned);
+    });
+
+    test('Progression event with all parameters', () {
+      Devtodev.initialize('test_key');
+
+      final startParams = DTDStartProgressionEventParameters()
+        ..source = 'boss_fight'
+        ..setDifficulty(5);
+      Devtodev.startProgressionEvent('boss_fight', parameters: startParams);
+
+      final finishParams = DTDFinishProgressionEventParameters(
+        successfulCompletion: true,
+        duration: 300,
+        spent: {'health_potion': 3, 'mana_potion': 2},
+        earned: {'gold': 1000, 'exp': 500, 'rare_item': 1},
       );
-      await Devtodev.currencyAccrual(
-        currencyName: 'coins',
-        currencyAmount: -100.0,
-      );
+      Devtodev.finishProgressionEvent('boss_fight', parameters: finishParams);
+    });
+
+    test('Referrer tracking', () {
+      Devtodev.initialize('test_key');
+
+      Devtodev.referrer({
+        DTDReferralProperty.source: 'google',
+        DTDReferralProperty.campaign: 'summer_sale',
+        DTDReferralProperty.medium: 'cpc',
+        DTDReferralProperty.content: 'banner_ad',
+        DTDReferralProperty.term: 'game',
+      });
     });
   });
 
   group('Integration Tests - Configuration', () {
-    test('All log levels', () async {
+    test('All log levels', () {
       final levels = [
-        DTDLogLevel.none,
+        DTDLogLevel.no,
         DTDLogLevel.error,
         DTDLogLevel.warning,
         DTDLogLevel.info,
@@ -257,23 +312,20 @@ void main() {
 
       for (final level in levels) {
         final config = DTDAnalyticsConfiguration(logLevel: level);
-        await Devtodev.initialize(
-          applicationKey: 'test_key',
-          configuration: config,
-        );
+        Devtodev.initialize('test_key', configuration: config);
       }
     });
 
-    test('All tracking statuses', () async {
-      await Devtodev.initialize(applicationKey: 'test_key');
+    test('Tracking availability', () {
+      Devtodev.initialize('test_key');
 
-      await Devtodev.setTrackingAvailability(DTDTrackingStatus.enable);
-      await Devtodev.setTrackingAvailability(DTDTrackingStatus.disable);
+      Devtodev.setTrackingAvailability(true);
+      Devtodev.setTrackingAvailability(false);
     });
 
-    test('Configuration combinations', () async {
+    test('Configuration combinations', () {
       // Минимальная конфигурация
-      await Devtodev.initialize(applicationKey: 'test_key');
+      Devtodev.initialize('test_key');
 
       // Полная конфигурация
       final fullConfig = DTDAnalyticsConfiguration(
@@ -281,23 +333,60 @@ void main() {
         currentLevel: 10,
         userId: 'test_user',
         trackingAvailability: DTDTrackingStatus.enable,
-        applicationVersion: '1.0.0',
       );
-      await Devtodev.initialize(
-        applicationKey: 'test_key',
-        configuration: fullConfig,
-      );
+      Devtodev.initialize('test_key', configuration: fullConfig);
 
       // Частичная конфигурация
       final partialConfig = DTDAnalyticsConfiguration(
         logLevel: DTDLogLevel.error,
         userId: 'partial_user',
       );
-      await Devtodev.initialize(
-        applicationKey: 'test_key',
-        configuration: partialConfig,
-      );
+      Devtodev.initialize('test_key', configuration: partialConfig);
+    });
+  });
+
+  group('Integration Tests - UserCard', () {
+    test('UserCard complete workflow', () {
+      Devtodev.initialize('test_key');
+
+      // Установка значений разных типов
+      Devtodev.userCard.set('string_value', 'test');
+      Devtodev.userCard.set('int_value', 42);
+      Devtodev.userCard.set('double_value', 3.14);
+      Devtodev.userCard.set('bool_value', true);
+
+      // Инкремент значений
+      Devtodev.userCard.increment('counter', 1);
+      Devtodev.userCard.increment('score', 100);
+
+      // Удаление значений
+      Devtodev.userCard.unset('string_value');
+      Devtodev.userCard.unsetList(['int_value', 'double_value']);
+
+      // Очистка всех данных
+      Devtodev.userCard.clearUser();
+    });
+
+    test('UserCard iOS-specific methods', () {
+      Devtodev.initialize('test_key');
+
+      // Установка всех iOS-специфичных полей
+      Devtodev.userCard.setName('John Doe');
+      Devtodev.userCard.setEmail('john@example.com');
+      Devtodev.userCard.setPhone('+1234567890');
+      Devtodev.userCard.setPhoto('https://example.com/photo.jpg');
+      Devtodev.userCard.setGender(DTDGender.male);
+      Devtodev.userCard.setAge(30);
+      Devtodev.userCard.setCheater(false);
+    });
+
+    test('UserCard cross-platform methods', () {
+      Devtodev.initialize('test_key');
+
+      // Методы доступные на всех платформах
+      Devtodev.userCard.set('custom_field', 'custom_value');
+      Devtodev.userCard.setTester(true);
+      Devtodev.userCard.setCheater(false);
     });
   });
 }
-

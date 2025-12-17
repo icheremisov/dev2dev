@@ -16,6 +16,8 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		F60087B6E7D0231BA41215E9 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 28C8A118550175FED6608BEF /* Pods_RunnerTests.framework */; };
+		A92137B92D0141A1AE049C56 /* DevtodevPluginHelpersTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2282253BE5F42479DE942E3 /* DevtodevPluginHelpersTests.swift */; };
+		4ECDE8A8FB5046A4A655EEFF /* DevtodevPluginParameterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C117A278024EAFBBF7DCE3 /* DevtodevPluginParameterTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -48,6 +50,8 @@
 		28C8A118550175FED6608BEF /* Pods_RunnerTests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_RunnerTests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
 		331C8081294A63A400263BE5 /* RunnerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunnerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F2282253BE5F42479DE942E3 /* DevtodevPluginHelpersTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevtodevPluginHelpersTests.swift; sourceTree = "<group>"; };
+		42C117A278024EAFBBF7DCE3 /* DevtodevPluginParameterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevtodevPluginParameterTests.swift; sourceTree = "<group>"; };
 		3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = AppFrameworkInfo.plist; path = Flutter/AppFrameworkInfo.plist; sourceTree = "<group>"; };
 		576775D210EA1A72C32DF3D2 /* Pods-Runner.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"; sourceTree = "<group>"; };
 		71A7BC5200D25F73E419F0EB /* Pods-Runner.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile.xcconfig"; sourceTree = "<group>"; };
@@ -91,6 +95,8 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				F2282253BE5F42479DE942E3 /* DevtodevPluginHelpersTests.swift */,
+				42C117A278024EAFBBF7DCE3 /* DevtodevPluginParameterTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -352,6 +358,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				A92137B92D0141A1AE049C56 /* DevtodevPluginHelpersTests.swift in Sources */,
+				4ECDE8A8FB5046A4A655EEFF /* DevtodevPluginParameterTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

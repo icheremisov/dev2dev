@@ -1,12 +1,11 @@
 /// Статус трекинга пользователя
 enum DTDTrackingStatus {
+  /// Неизвестный статус трекинга
+  unknown,
+
   /// Трекинг разрешен
-  enable('enable'),
+  enable,
 
   /// Трекинг запрещен (GDPR)
-  disable('disable');
-
-  final String value;
-
-  const DTDTrackingStatus(this.value);
+  disable;
 }

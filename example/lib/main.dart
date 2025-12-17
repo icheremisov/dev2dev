@@ -30,22 +30,64 @@ class DevtodevExamplePage extends StatefulWidget {
 
 class _DevtodevExamplePageState extends State<DevtodevExamplePage> {
   bool _initialized = false;
-  String _status = 'Not initialized';
   final TextEditingController _appKeyController = TextEditingController(
     text: 'YOUR_APP_ID',
   );
-  final TextEditingController _userIdController = TextEditingController();
-  final TextEditingController _levelController =
-      TextEditingController(text: '1');
-  final TextEditingController _eventNameController = TextEditingController();
-  final TextEditingController _tutorialIdController = TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
+  // Значения для get/set методов
+  String _deviceId = '';
+  String _sdkVersion = '';
+  String _userId = '';
+  int _currentLevel = 0;
+  bool _trackingAvailability = false;
+  String? _obfuscatedAccountId;
+  bool? _restoreRequired;
+
+  // Контроллеры для set методов
+  final TextEditingController _setUserIdController = TextEditingController();
+  final TextEditingController _setLevelController =
+      TextEditingController(text: '1');
+
+  // Контроллеры для событий
+  final TextEditingController _eventNameController = TextEditingController();
+  final TextEditingController _customEventKeyController =
+      TextEditingController();
+  final TextEditingController _customEventValueController =
+      TextEditingController();
+
+  // Контроллеры для валюты
+  final TextEditingController _currencyNameController =
+      TextEditingController(text: 'coins');
+  final TextEditingController _currencyAmountController =
+      TextEditingController(text: '100');
+  final TextEditingController _currencySourceController =
+      TextEditingController(text: 'quest');
+  DTDAccrualType _accrualType = DTDAccrualType.earned;
+
+  // Контроллеры для прогрессии
+  final TextEditingController _progressionNameController =
+      TextEditingController(text: 'level_1');
+  final TextEditingController _progressionSourceController =
+      TextEditingController(text: 'level_1');
+  final TextEditingController _progressionDifficultyController =
+      TextEditingController(text: '1');
+  final TextEditingController _progressionDurationController =
+      TextEditingController(text: '120');
+  bool _progressionSuccessful = true;
+
+  // Контроллеры для UserCard
+  final TextEditingController _userCardKeyController = TextEditingController();
+  final TextEditingController _userCardValueController =
+      TextEditingController();
+  String? _userCardGetValue;
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 2)),
+    );
   }
 
-  Future<void> _initialize() async {
+  void _initialize() {
     try {
       final config = DTDAnalyticsConfiguration(
         logLevel: DTDLogLevel.debug,
@@ -53,274 +95,851 @@ class _DevtodevExamplePageState extends State<DevtodevExamplePage> {
         userId: 'flutter_user_${DateTime.now().millisecondsSinceEpoch}',
         trackingAvailability: DTDTrackingStatus.enable,
       );
-
-      await Devtodev.initialize(
-        applicationKey: _appKeyController.text,
-        configuration: config,
-      );
-
+      Devtodev.initialize(_appKeyController.text, configuration: config);
       setState(() {
         _initialized = true;
-        _status = 'Initialized successfully';
       });
-      _showSnackBar('SDK initialized successfully');
+      _showMessage('SDK initialized');
+      _refreshAllValues();
     } catch (e) {
+      _showMessage('Error: $e');
+    }
+  }
+
+  Future<void> _refreshAllValues() async {
+    if (!_initialized) return;
+    try {
+      final deviceId = await Devtodev.getDeviceId();
+      final sdkVersion = await Devtodev.getSDKVersion();
+      final userId = await Devtodev.getUserId();
+      final level = await Devtodev.getCurrentLevel();
+      final tracking = await Devtodev.getTrackingAvailability();
+      final obfuscatedId = await Devtodev.getObfuscatedAccountId();
+      final restoreRequired =
+          await Devtodev.isRestoreTransactionHistoryRequired();
+
       setState(() {
-        _status = 'Error: $e';
+        _deviceId = deviceId;
+        _sdkVersion = sdkVersion;
+        _userId = userId;
+        _currentLevel = level;
+        _trackingAvailability = tracking;
+        _obfuscatedAccountId = obfuscatedId;
+        _restoreRequired = restoreRequired;
+        _setUserIdController.text = userId;
+        _setLevelController.text = level.toString();
       });
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  // ========== Базовые методы ==========
-
-  Future<void> _setUserId() async {
-    try {
-      final userId = _userIdController.text.isEmpty
-          ? 'user_${DateTime.now().millisecondsSinceEpoch}'
-          : _userIdController.text;
-      await Devtodev.setUserId(userId);
-      _showSnackBar('User ID set: $userId');
     } catch (e) {
-      _showSnackBar('Error: $e');
+      // Игнорируем ошибки при обновлении
     }
   }
 
-  Future<void> _setCurrentLevel() async {
-    try {
-      final level = int.tryParse(_levelController.text) ?? 1;
-      await Devtodev.setCurrentLevel(level);
-      _showSnackBar('Current level set: $level');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
+  @override
+  void dispose() {
+    _appKeyController.dispose();
+    _setUserIdController.dispose();
+    _setLevelController.dispose();
+    _eventNameController.dispose();
+    _customEventKeyController.dispose();
+    _customEventValueController.dispose();
+    _currencyNameController.dispose();
+    _currencyAmountController.dispose();
+    _currencySourceController.dispose();
+    _progressionNameController.dispose();
+    _progressionSourceController.dispose();
+    _progressionDifficultyController.dispose();
+    _progressionDurationController.dispose();
+    _userCardKeyController.dispose();
+    _userCardValueController.dispose();
+    super.dispose();
   }
 
-  Future<void> _setTrackingAvailability(bool enable) async {
-    try {
-      await Devtodev.setTrackingAvailability(
-        enable ? DTDTrackingStatus.enable : DTDTrackingStatus.disable,
-      );
-      _showSnackBar('Tracking ${enable ? "enabled" : "disabled"}');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('devtodev Example'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _initialized ? _refreshAllValues : null,
+            tooltip: 'Refresh values',
+          ),
+          Icon(
+            _initialized ? Icons.check_circle : Icons.error,
+            color: _initialized ? Colors.green : Colors.red,
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Инициализация
+            _Section(
+              title: 'Инициализация',
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _appKeyController,
+                    decoration: const InputDecoration(
+                      labelText: 'App ID',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: _initialized ? null : _initialize,
+                    child: const Text('Initialize'),
+                  ),
+                ],
+              ),
+            ),
 
-  // ========== События ==========
+            // Get методы с отображением значений
+            _Section(
+              title: 'Get методы (текущие значения)',
+              child: Column(
+                children: [
+                  _ValueRow(
+                      label: 'Device ID',
+                      value: _deviceId.isEmpty ? '—' : _deviceId),
+                  _ValueRow(
+                      label: 'SDK Version',
+                      value: _sdkVersion.isEmpty ? '—' : _sdkVersion),
+                  _ValueRow(
+                      label: 'User ID', value: _userId.isEmpty ? '—' : _userId),
+                  _ValueRow(
+                      label: 'Current Level', value: _currentLevel.toString()),
+                  _ValueRow(
+                      label: 'Tracking',
+                      value: _trackingAvailability ? 'Enabled' : 'Disabled'),
+                  _ValueRow(
+                    label: 'Obfuscated Account ID',
+                    value: _obfuscatedAccountId ?? '—',
+                  ),
+                  _ValueRow(
+                    label: 'Restore Required',
+                    value: _restoreRequired?.toString() ?? '—',
+                  ),
+                ],
+              ),
+            ),
 
-  Future<void> _sendCustomEvent() async {
-    try {
-      final eventName = _eventNameController.text.isEmpty
-          ? 'test_event_${DateTime.now().millisecondsSinceEpoch}'
-          : _eventNameController.text;
-      await Devtodev.customEvent(
-        eventName,
-        parameters: {
-          'button_name': 'custom_event_button',
-          'timestamp': DateTime.now().toIso8601String(),
-          'platform': 'flutter',
-          'test_number': 42,
-          'test_bool': true,
-          'test_double': 3.14,
-        },
-      );
-      _showSnackBar('Custom event sent: $eventName');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
+            // Set методы с полями ввода
+            _Section(
+              title: 'Set методы',
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _setUserIdController,
+                          decoration: const InputDecoration(
+                            labelText: 'User ID',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.setUserId(_setUserIdController.text);
+                                _showMessage('User ID set');
+                                _refreshAllValues();
+                              }
+                            : null,
+                        child: const Text('Set'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _setLevelController,
+                          decoration: const InputDecoration(
+                            labelText: 'Level',
+                            border: OutlineInputBorder(),
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                final level =
+                                    int.tryParse(_setLevelController.text) ?? 1;
+                                Devtodev.setCurrentLevel(level);
+                                _showMessage('Level set');
+                                _refreshAllValues();
+                              }
+                            : null,
+                        child: const Text('Set'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _initialized
+                              ? () {
+                                  Devtodev.setTrackingAvailability(true);
+                                  _showMessage('Tracking enabled');
+                                  _refreshAllValues();
+                                }
+                              : null,
+                          child: const Text('Enable Tracking'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _initialized
+                              ? () {
+                                  Devtodev.setTrackingAvailability(false);
+                                  _showMessage('Tracking disabled');
+                                  _refreshAllValues();
+                                }
+                              : null,
+                          child: const Text('Disable Tracking'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.setLogLevel(DTDLogLevel.debug);
+                                _showMessage('Log level: debug');
+                              }
+                            : null,
+                        child: const Text('Set Log: Debug'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.setLogLevel(DTDLogLevel.info);
+                                _showMessage('Log level: info');
+                              }
+                            : null,
+                        child: const Text('Set Log: Info'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.coppaControlEnable();
+                                _showMessage('COPPA enabled');
+                              }
+                            : null,
+                        child: const Text('COPPA Enable'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
 
-  Future<void> _sendCustomEventWithoutParams() async {
-    try {
-      await Devtodev.customEvent('simple_event');
-      _showSnackBar('Simple custom event sent');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
+            // Custom Event
+            _Section(
+              title: 'Custom Event',
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _eventNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Event Name',
+                      border: OutlineInputBorder(),
+                      hintText: 'test_event',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _customEventKeyController,
+                          decoration: const InputDecoration(
+                            labelText: 'Parameter Key',
+                            border: OutlineInputBorder(),
+                            hintText: 'key1',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _customEventValueController,
+                          decoration: const InputDecoration(
+                            labelText: 'Parameter Value',
+                            border: OutlineInputBorder(),
+                            hintText: 'value1',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _initialized
+                              ? () {
+                                  final eventName =
+                                      _eventNameController.text.isEmpty
+                                          ? 'test_event'
+                                          : _eventNameController.text;
+                                  Devtodev.customEvent(eventName);
+                                  _showMessage('Custom event sent');
+                                }
+                              : null,
+                          child: const Text('Send (no params)'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _initialized
+                              ? () {
+                                  final eventName =
+                                      _eventNameController.text.isEmpty
+                                          ? 'test_event'
+                                          : _eventNameController.text;
+                                  final key =
+                                      _customEventKeyController.text.isEmpty
+                                          ? 'key1'
+                                          : _customEventKeyController.text;
+                                  final value =
+                                      _customEventValueController.text.isEmpty
+                                          ? 'value1'
+                                          : _customEventValueController.text;
+                                  final params = DTDCustomEventParameters()
+                                    ..addString(key, value);
+                                  Devtodev.customEvent(eventName,
+                                      parameters: params);
+                                  _showMessage('Custom event with params sent');
+                                }
+                              : null,
+                          child: const Text('Send (with params)'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
 
-  Future<void> _sendCurrencyAccrual() async {
-    try {
-      await Devtodev.currencyAccrual(
-        currencyName: 'coins',
-        currencyAmount: 100.0,
-        accType: 'quest_reward',
-        purchaseType: 'earned',
-      );
-      _showSnackBar('Currency accrual sent: 100 coins earned');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
+            // Валюта
+            _Section(
+              title: 'Currency Accrual',
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _currencyNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Currency Name',
+                      border: OutlineInputBorder(),
+                      hintText: 'coins',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _currencyAmountController,
+                    decoration: const InputDecoration(
+                      labelText: 'Amount',
+                      border: OutlineInputBorder(),
+                      hintText: '100',
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _currencySourceController,
+                    decoration: const InputDecoration(
+                      labelText: 'Source',
+                      border: OutlineInputBorder(),
+                      hintText: 'quest',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SegmentedButton<DTDAccrualType>(
+                    segments: const [
+                      ButtonSegment(
+                          value: DTDAccrualType.earned, label: Text('Earned')),
+                      ButtonSegment(
+                          value: DTDAccrualType.bought, label: Text('Bought')),
+                    ],
+                    selected: {_accrualType},
+                    onSelectionChanged: (Set<DTDAccrualType> newSelection) {
+                      setState(() {
+                        _accrualType = newSelection.first;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            final amount =
+                                int.tryParse(_currencyAmountController.text) ??
+                                    100;
+                            Devtodev.currencyAccrual(
+                              _currencyNameController.text.isEmpty
+                                  ? 'coins'
+                                  : _currencyNameController.text,
+                              amount,
+                              _currencySourceController.text.isEmpty
+                                  ? 'quest'
+                                  : _currencySourceController.text,
+                              _accrualType,
+                            );
+                            _showMessage('Currency accrual sent');
+                          }
+                        : null,
+                    child: const Text('Send Currency Accrual'),
+                  ),
+                ],
+              ),
+            ),
 
-  Future<void> _sendCurrencyPurchase() async {
-    try {
-      await Devtodev.currencyPurchase(
-        purchaseType: 'in_app',
-        purchaseAmount: 4.99,
-        purchaseName: 'coins_pack_small',
-        currencyName: 'coins',
-        currencyAmount: 500.0,
-      );
-      _showSnackBar('Currency purchase sent');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
+            // Прогрессия
+            _Section(
+              title: 'Progression Events',
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _progressionNameController,
+                    decoration: const InputDecoration(
+                      labelText: 'Progression Name',
+                      border: OutlineInputBorder(),
+                      hintText: 'level_1',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _progressionSourceController,
+                    decoration: const InputDecoration(
+                      labelText: 'Source',
+                      border: OutlineInputBorder(),
+                      hintText: 'level_1',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _progressionDifficultyController,
+                    decoration: const InputDecoration(
+                      labelText: 'Difficulty',
+                      border: OutlineInputBorder(),
+                      hintText: '1',
+                    ),
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _initialized
+                              ? () {
+                                  final name =
+                                      _progressionNameController.text.isEmpty
+                                          ? 'level_1'
+                                          : _progressionNameController.text;
+                                  final source =
+                                      _progressionSourceController.text.isEmpty
+                                          ? 'level_1'
+                                          : _progressionSourceController.text;
+                                  final difficulty = int.tryParse(
+                                          _progressionDifficultyController
+                                              .text) ??
+                                      1;
+                                  final params =
+                                      DTDStartProgressionEventParameters()
+                                        ..source = source
+                                        ..setDifficulty(difficulty);
+                                  Devtodev.startProgressionEvent(name,
+                                      parameters: params);
+                                  _showMessage('Progression started');
+                                }
+                              : null,
+                          child: const Text('Start'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: _initialized
+                              ? () {
+                                  final name =
+                                      _progressionNameController.text.isEmpty
+                                          ? 'level_1'
+                                          : _progressionNameController.text;
+                                  final duration = int.tryParse(
+                                          _progressionDurationController
+                                              .text) ??
+                                      120;
+                                  final params =
+                                      DTDFinishProgressionEventParameters(
+                                    successfulCompletion:
+                                        _progressionSuccessful,
+                                    duration: duration,
+                                    spent: {'gold': 50},
+                                    earned: {'exp': 100},
+                                  );
+                                  Devtodev.finishProgressionEvent(name,
+                                      parameters: params);
+                                  _showMessage('Progression finished');
+                                }
+                              : null,
+                          child: const Text('Finish'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _progressionDurationController,
+                          decoration: const InputDecoration(
+                            labelText: 'Duration (seconds)',
+                            border: OutlineInputBorder(),
+                            hintText: '120',
+                          ),
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Checkbox(
+                        value: _progressionSuccessful,
+                        onChanged: _initialized
+                            ? (value) {
+                                setState(() {
+                                  _progressionSuccessful = value ?? true;
+                                });
+                              }
+                            : null,
+                      ),
+                      const Text('Successful'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
 
-  Future<void> _sendLevelUp() async {
-    try {
-      final level = int.tryParse(_levelController.text) ?? 5;
-      await Devtodev.levelUp(level: level);
-      _showSnackBar('Level up sent: level $level');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
+            // UserCard
+            _Section(
+              title: 'UserCard',
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _userCardKeyController,
+                          decoration: const InputDecoration(
+                            labelText: 'Key',
+                            border: OutlineInputBorder(),
+                            hintText: 'custom_key',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _userCardValueController,
+                          decoration: const InputDecoration(
+                            labelText: 'Value',
+                            border: OutlineInputBorder(),
+                            hintText: 'custom_value',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                final key = _userCardKeyController.text.isEmpty
+                                    ? 'custom_key'
+                                    : _userCardKeyController.text;
+                                final value =
+                                    _userCardValueController.text.isEmpty
+                                        ? 'custom_value'
+                                        : _userCardValueController.text;
+                                Devtodev.userCard.set(key, value);
+                                _showMessage('UserCard value set');
+                              }
+                            : null,
+                        child: const Text('Set'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () async {
+                                final key = _userCardKeyController.text.isEmpty
+                                    ? 'custom_key'
+                                    : _userCardKeyController.text;
+                                final value =
+                                    await Devtodev.userCard.getValue(key);
+                                setState(() {
+                                  _userCardGetValue =
+                                      value?.toString() ?? 'null';
+                                });
+                                _showMessage('UserCard value: $value');
+                              }
+                            : null,
+                        child: const Text('Get Value'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                final key = _userCardKeyController.text.isEmpty
+                                    ? 'custom_key'
+                                    : _userCardKeyController.text;
+                                final amount = int.tryParse(
+                                        _userCardValueController.text) ??
+                                    10;
+                                Devtodev.userCard.increment(key, amount);
+                                _showMessage('UserCard incremented');
+                              }
+                            : null,
+                        child: const Text('Increment'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                final key = _userCardKeyController.text.isEmpty
+                                    ? 'custom_key'
+                                    : _userCardKeyController.text;
+                                Devtodev.userCard.unset(key);
+                                _showMessage('UserCard unset');
+                              }
+                            : null,
+                        child: const Text('Unset'),
+                      ),
+                    ],
+                  ),
+                  if (_userCardGetValue != null) ...[
+                    const SizedBox(height: 8),
+                    Text('Last value: $_userCardGetValue'),
+                  ],
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.userCard.setName('John Doe');
+                                _showMessage('Name set');
+                              }
+                            : null,
+                        child: const Text('Set Name'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.userCard.setEmail('test@example.com');
+                                _showMessage('Email set');
+                              }
+                            : null,
+                        child: const Text('Set Email'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.userCard.setGender(DTDGender.male);
+                                _showMessage('Gender set');
+                              }
+                            : null,
+                        child: const Text('Set Gender'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.userCard.setAge(30);
+                                _showMessage('Age set');
+                              }
+                            : null,
+                        child: const Text('Set Age'),
+                      ),
+                      ElevatedButton(
+                        onPressed: _initialized
+                            ? () {
+                                Devtodev.userCard.clearUser();
+                                _showMessage('User cleared');
+                              }
+                            : null,
+                        child: const Text('Clear User'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
 
-  // ========== Туториалы ==========
-
-  Future<void> _tutorialBegin() async {
-    try {
-      final tutorialId = _tutorialIdController.text.isEmpty
-          ? 'tutorial_${DateTime.now().millisecondsSinceEpoch}'
-          : _tutorialIdController.text;
-      await Devtodev.tutorialBegin(tutorialId);
-      _showSnackBar('Tutorial begin: $tutorialId');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _tutorialComplete() async {
-    try {
-      final tutorialId = _tutorialIdController.text.isEmpty
-          ? 'tutorial_${DateTime.now().millisecondsSinceEpoch}'
-          : _tutorialIdController.text;
-      await Devtodev.tutorialComplete(tutorialId);
-      _showSnackBar('Tutorial complete: $tutorialId');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  // ========== Пользовательские атрибуты ==========
-
-  Future<void> _setUserAttributes() async {
-    try {
-      await Devtodev.setUserAttributes({
-        'age': 25,
-        'gender': 'male',
-        'country': 'US',
-        'premium': true,
-      });
-      _showSnackBar('User attributes set');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _setReservedAttributes() async {
-    try {
-      await Devtodev.setUserAttributes({
-        'name': 'John Doe',
-        'email': 'john@example.com',
-        'phone': '+1234567890',
-        'photo': 'https://example.com/photo.jpg',
-        'gender': 'male',
-        'age': 30,
-        'cheater': false,
-      });
-      _showSnackBar('Reserved attributes set');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _setCustomAttributes() async {
-    try {
-      await Devtodev.setUserAttributes({
-        'custom_string': 'test_value',
-        'custom_int': 42,
-        'custom_double': 3.14,
-        'custom_bool': true,
-        'favorite_game': 'Flutter Game',
-        'total_playtime': 3600,
-      });
-      _showSnackBar('Custom attributes set');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  // ========== Получение данных ==========
-
-  Future<void> _getPushToken() async {
-    try {
-      final token = await Devtodev.getPushToken();
-      _showSnackBar('Push token: ${token ?? "null"}');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _getRemoteConfig() async {
-    try {
-      final values = await Devtodev.getRemoteConfigValues();
-      _showSnackBar('Remote config: $values');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _getRemoteConfigValue() async {
-    try {
-      final value = await Devtodev.getRemoteConfigValue('test_key');
-      _showSnackBar('Remote config value: $value');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _getABTestValue() async {
-    try {
-      final value =
-          await Devtodev.getABTestValue('test_experiment', 'test_key');
-      _showSnackBar('AB test value: $value');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  Future<void> _getABTestValues() async {
-    try {
-      final values = await Devtodev.getABTestValues('test_experiment');
-      _showSnackBar('AB test values: $values');
-    } catch (e) {
-      _showSnackBar('Error: $e');
-    }
-  }
-
-  void _showSnackBar(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        duration: const Duration(seconds: 2),
+            // Быстрые действия
+            _Section(
+              title: 'Быстрые действия',
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.sendBufferedEvents();
+                            _showMessage('Buffered events sent');
+                          }
+                        : null,
+                    child: const Text('Send Buffered Events'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.tutorial(1);
+                            _showMessage('Tutorial step 1');
+                          }
+                        : null,
+                    child: const Text('Tutorial Step 1'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.levelUp(10,
+                                balances: {'gold': 100, 'silver': 50});
+                            _showMessage('Level up');
+                            _refreshAllValues();
+                          }
+                        : null,
+                    child: const Text('Level Up'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.currentBalance(
+                                {'gold': 1000, 'silver': 500});
+                            _showMessage('Current balance set');
+                          }
+                        : null,
+                    child: const Text('Set Balance'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.virtualCurrencyPayment(
+                              'purchase_1',
+                              'in_app',
+                              500,
+                              purchasePrice: 499,
+                              purchaseCurrency: 'USD',
+                              resources: {'gold': 100},
+                            );
+                            _showMessage('Virtual payment sent');
+                          }
+                        : null,
+                    child: const Text('Virtual Payment'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.realCurrencyPayment(
+                                'order_1', 4.99, 'product_1', 'USD');
+                            _showMessage('Real payment sent');
+                          }
+                        : null,
+                    child: const Text('Real Payment'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.socialNetworkConnect(
+                                DTDSocialNetwork.facebook);
+                            _showMessage('Facebook connected');
+                          }
+                        : null,
+                    child: const Text('Facebook Connect'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.referrer({
+                              DTDReferralProperty.source: 'google',
+                              DTDReferralProperty.campaign: 'summer2024',
+                            });
+                            _showMessage('Referrer sent');
+                          }
+                        : null,
+                    child: const Text('Referrer'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () {
+                            Devtodev.adImpression('admob', 0.05,
+                                placement: 'banner', unit: 'unit1');
+                            _showMessage('Ad impression sent');
+                          }
+                        : null,
+                    child: const Text('Ad Impression'),
+                  ),
+                  ElevatedButton(
+                    onPressed: _initialized
+                        ? () async {
+                            try {
+                              final response = await Devtodev.verifyPayment();
+                              _showMessage(
+                                  'Verify payment: ${response.receiptStatus}');
+                            } catch (e) {
+                              _showMessage('Error: $e');
+                            }
+                          }
+                        : null,
+                    child: const Text('Verify Payment'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
 
-  Widget _buildSection({
-    required String title,
-    required List<Widget> children,
-  }) {
+class _Section extends StatelessWidget {
+  final String title;
+  final Widget child;
+
+  const _Section({required this.title, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
+      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(16),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               title,
@@ -329,293 +948,44 @@ class _DevtodevExamplePageState extends State<DevtodevExamplePage> {
                   ),
             ),
             const SizedBox(height: 12),
-            ...children,
+            child,
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildButton({
-    required String text,
-    required VoidCallback? onPressed,
-    Color? color,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: ElevatedButton(
-        onPressed: _initialized ? onPressed : null,
-        style: color != null
-            ? ElevatedButton.styleFrom(backgroundColor: color)
-            : null,
-        child: Text(text),
-      ),
-    );
-  }
+class _ValueRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ValueRow({required this.label, required this.value});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: const Text('devtodev Example'),
-        actions: [
-          IconButton(
-            icon: Icon(_initialized ? Icons.check_circle : Icons.error),
-            color: _initialized ? Colors.green : Colors.red,
-            onPressed: null,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 160,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: value == '—' ? Colors.grey : null,
+              ),
+            ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Статус и инициализация
-            _buildSection(
-              title: 'Инициализация',
-              children: [
-                Text(
-                  'Status: $_status',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _appKeyController,
-                  decoration: const InputDecoration(
-                    labelText: 'App ID',
-                    border: OutlineInputBorder(),
-                    hintText: 'Введите ваш App ID',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                ElevatedButton(
-                  onPressed: _initialized ? null : _initialize,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    foregroundColor: Colors.white,
-                  ),
-                  child: const Text('Initialize SDK'),
-                ),
-              ],
-            ),
-
-            // Базовые методы
-            _buildSection(
-              title: 'Базовые методы',
-              children: [
-                TextField(
-                  controller: _userIdController,
-                  decoration: const InputDecoration(
-                    labelText: 'User ID',
-                    border: OutlineInputBorder(),
-                    hintText: 'Оставьте пустым для автогенерации',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _buildButton(
-                  text: 'Set User ID',
-                  onPressed: _setUserId,
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _levelController,
-                        decoration: const InputDecoration(
-                          labelText: 'Level',
-                          border: OutlineInputBorder(),
-                        ),
-                        keyboardType: TextInputType.number,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildButton(
-                        text: 'Set Level',
-                        onPressed: _setCurrentLevel,
-                      ),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildButton(
-                        text: 'Enable Tracking',
-                        onPressed: () => _setTrackingAvailability(true),
-                        color: Colors.blue,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildButton(
-                        text: 'Disable Tracking',
-                        onPressed: () => _setTrackingAvailability(false),
-                        color: Colors.orange,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-
-            // События
-            _buildSection(
-              title: 'События',
-              children: [
-                TextField(
-                  controller: _eventNameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Event Name',
-                    border: OutlineInputBorder(),
-                    hintText: 'Оставьте пустым для автогенерации',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _buildButton(
-                  text: 'Custom Event (с параметрами)',
-                  onPressed: _sendCustomEvent,
-                ),
-                _buildButton(
-                  text: 'Custom Event (без параметров)',
-                  onPressed: _sendCustomEventWithoutParams,
-                ),
-                _buildButton(
-                  text: 'Currency Accrual',
-                  onPressed: _sendCurrencyAccrual,
-                ),
-                _buildButton(
-                  text: 'Currency Purchase',
-                  onPressed: _sendCurrencyPurchase,
-                ),
-                _buildButton(
-                  text: 'Level Up',
-                  onPressed: _sendLevelUp,
-                ),
-              ],
-            ),
-
-            // Туториалы
-            _buildSection(
-              title: 'Туториалы',
-              children: [
-                TextField(
-                  controller: _tutorialIdController,
-                  decoration: const InputDecoration(
-                    labelText: 'Tutorial ID',
-                    border: OutlineInputBorder(),
-                    hintText: 'Оставьте пустым для автогенерации',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildButton(
-                        text: 'Tutorial Begin',
-                        onPressed: _tutorialBegin,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildButton(
-                        text: 'Tutorial Complete',
-                        onPressed: _tutorialComplete,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-
-            // Пользовательские атрибуты
-            _buildSection(
-              title: 'Пользовательские атрибуты',
-              children: [
-                _buildButton(
-                  text: 'Set User Attributes (базовые)',
-                  onPressed: _setUserAttributes,
-                ),
-                _buildButton(
-                  text: 'Set Reserved Attributes',
-                  onPressed: _setReservedAttributes,
-                ),
-                _buildButton(
-                  text: 'Set Custom Attributes',
-                  onPressed: _setCustomAttributes,
-                ),
-              ],
-            ),
-
-            // Получение данных
-            _buildSection(
-              title: 'Получение данных',
-              children: [
-                _buildButton(
-                  text: 'Get Push Token',
-                  onPressed: _getPushToken,
-                ),
-                _buildButton(
-                  text: 'Get Remote Config (все)',
-                  onPressed: _getRemoteConfig,
-                ),
-                _buildButton(
-                  text: 'Get Remote Config (значение)',
-                  onPressed: _getRemoteConfigValue,
-                ),
-                _buildButton(
-                  text: 'Get AB Test Value',
-                  onPressed: _getABTestValue,
-                ),
-                _buildButton(
-                  text: 'Get AB Test Values',
-                  onPressed: _getABTestValues,
-                ),
-              ],
-            ),
-
-            // Информация
-            Card(
-              margin: const EdgeInsets.symmetric(vertical: 8),
-              color: Colors.blue.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Примечания',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      '• Некоторые методы могут быть недоступны на всех платформах\n'
-                      '• iOS SDK 2.0+ имеет дополнительные методы (sendBufferedEvents, startProgressionEvent, etc.)\n'
-                      '• Методы получения данных могут возвращать null если SDK не инициализирован\n'
-                      '• Зарезервированные атрибуты (gender, age, name, etc.) обрабатываются специально',
-                      style: TextStyle(fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
-  }
-
-  @override
-  void dispose() {
-    _appKeyController.dispose();
-    _userIdController.dispose();
-    _levelController.dispose();
-    _eventNameController.dispose();
-    _tutorialIdController.dispose();
-    super.dispose();
   }
 }

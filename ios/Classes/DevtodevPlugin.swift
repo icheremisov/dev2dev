@@ -3,6 +3,8 @@ import UIKit
 import DTDAnalytics
 
 public class DevtodevPlugin: NSObject, FlutterPlugin {
+  private var identifiersListener: DTDIdentifiersListenerWrapper?
+  
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "devtodev", binaryMessenger: registrar.messenger())
     let instance = DevtodevPlugin()
@@ -11,56 +13,124 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
     switch call.method {
+    // Инициализация
     case "initialize":
       initialize(call: call, result: result)
-    case "setUserId":
-      setUserId(call: call, result: result)
-    case "setCurrentLevel":
-      setCurrentLevel(call: call, result: result)
-    case "setTrackingAvailability":
-      setTrackingAvailability(call: call, result: result)
-    case "customEvent":
-      customEvent(call: call, result: result)
-    case "currencyAccrual":
-      currencyAccrual(call: call, result: result)
-    case "currencyPurchase":
-      currencyPurchase(call: call, result: result)
-    case "levelUp":
-      levelUp(call: call, result: result)
-    case "tutorialBegin":
-      tutorialBegin(call: call, result: result)
-    case "tutorialComplete":
-      tutorialComplete(call: call, result: result)
-    case "setUserAttributes":
-      setUserAttributes(call: call, result: result)
-    case "getPushToken":
-      getPushToken(result: result)
-    case "sendBufferedEvents":
-      sendBufferedEvents(result: result)
-    case "startProgressionEvent":
-      startProgressionEvent(call: call, result: result)
-    case "finishProgressionEvent":
-      finishProgressionEvent(call: call, result: result)
-    case "realCurrencyPayment":
-      realCurrencyPayment(call: call, result: result)
+    case "setLogLevel":
+      setLogLevel(call: call, result: result)
     case "getDeviceId":
       getDeviceId(result: result)
     case "getSDKVersion":
       getSDKVersion(result: result)
-    case "getTrackingAvailability":
-      getTrackingAvailability(result: result)
     case "getUserId":
       getUserId(result: result)
-    case "getCurrentLevel":
-      getCurrentLevel(result: result)
+    case "setUserId":
+      setUserId(call: call, result: result)
     case "replaceUserId":
       replaceUserId(call: call, result: result)
-    case "levelUpWithBalances":
-      levelUpWithBalances(call: call, result: result)
+    case "setIdentifiersListener":
+      setIdentifiersListener(call: call, result: result)
+    case "setInitializationCompleteCallback":
+      setInitializationCompleteCallback(call: call, result: result)
+    case "getObfuscatedAccountId":
+      getObfuscatedAccountId(result: result)
+    case "getCurrentLevel":
+      getCurrentLevel(result: result)
+    case "setCurrentLevel":
+      setCurrentLevel(call: call, result: result)
+    case "levelUp":
+      levelUp(call: call, result: result)
+    case "currentBalance":
+      currentBalance(call: call, result: result)
+    case "getTrackingAvailability":
+      getTrackingAvailability(result: result)
+    case "setTrackingAvailability":
+      setTrackingAvailability(call: call, result: result)
+    case "coppaControlEnable":
+      coppaControlEnable(result: result)
+    case "customEvent":
+      customEvent(call: call, result: result)
+    case "sendBufferedEvents":
+      sendBufferedEvents(result: result)
+    case "currencyAccrual":
+      currencyAccrual(call: call, result: result)
+    case "virtualCurrencyPayment":
+      virtualCurrencyPayment(call: call, result: result)
+    case "realCurrencyPayment":
+      realCurrencyPayment(call: call, result: result)
+    case "subscriptionPayment":
+      subscriptionPayment(call: call, result: result)
+    case "subscriptionHistory":
+      subscriptionHistory(call: call, result: result)
+    case "isRestoreTransactionHistoryRequired":
+      isRestoreTransactionHistoryRequired(result: result)
+    case "startProgressionEvent":
+      startProgressionEvent(call: call, result: result)
+    case "finishProgressionEvent":
+      finishProgressionEvent(call: call, result: result)
+    case "socialNetworkConnect":
+      socialNetworkConnect(call: call, result: result)
+    case "socialNetworkPost":
+      socialNetworkPost(call: call, result: result)
+    case "tutorial":
+      tutorial(call: call, result: result)
+    case "referrer":
+      referrer(call: call, result: result)
+    case "adImpression":
+      adImpression(call: call, result: result)
+    case "initializeWithAbTest":
+      initializeWithAbTest(call: call, result: result)
+    case "verifyPayment":
+      verifyPayment(call: call, result: result)
+    // UserCard методы
+    case "userCardSet":
+      userCardSet(call: call, result: result)
+    case "userCardGetValue":
+      userCardGetValue(call: call, result: result)
+    case "userCardUnset":
+      userCardUnset(call: call, result: result)
+    case "userCardUnsetList":
+      userCardUnsetList(call: call, result: result)
+    case "userCardIncrement":
+      userCardIncrement(call: call, result: result)
+    case "userCardClearUser":
+      userCardClearUser(result: result)
+    case "userCardSetName":
+      userCardSetName(call: call, result: result)
+    case "userCardSetEmail":
+      userCardSetEmail(call: call, result: result)
+    case "userCardSetPhone":
+      userCardSetPhone(call: call, result: result)
+    case "userCardSetPhoto":
+      userCardSetPhoto(call: call, result: result)
+    case "userCardSetGender":
+      userCardSetGender(call: call, result: result)
+    case "userCardSetAge":
+      userCardSetAge(call: call, result: result)
+    case "userCardSetCheater":
+      userCardSetCheater(call: call, result: result)
+    case "userCardSetTester":
+      userCardSetTester(call: call, result: result)
+    case "userCardGetName":
+      userCardGetName(result: result)
+    case "userCardGetEmail":
+      userCardGetEmail(result: result)
+    case "userCardGetPhone":
+      userCardGetPhone(result: result)
+    case "userCardGetPhoto":
+      userCardGetPhoto(result: result)
+    case "userCardGetGender":
+      userCardGetGender(result: result)
+    case "userCardGetAge":
+      userCardGetAge(result: result)
+    case "userCardGetCheater":
+      userCardGetCheater(result: result)
     default:
       result(FlutterMethodNotImplemented)
     }
   }
+
+  // MARK: - Инициализация
 
   private func initialize(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
@@ -78,17 +148,47 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       if let userId = configMap["userId"] as? String {
         config.userId = userId
       }
-      if let trackingAvailability = configMap["trackingAvailability"] as? String {
-        config.trackingAvailability = trackingAvailability == "enable" ? .enable : .disable
+      if let trackingAvailability = configMap["trackingAvailability"] as? Bool {
+        config.trackingAvailability = trackingAvailability ? .enable : .disable
       }
-      if let logLevel = configMap["logLevel"] as? String {
-        config.logLevel = parseLogLevel(logLevel)
+      if let logLevelString = configMap["logLevel"] as? String {
+        config.logLevel = parseLogLevel(logLevelString)
       }
-      // applicationVersion is not available in DTDAnalyticsConfiguration
     }
 
     DTDAnalytics.initialize(applicationKey: applicationKey, configuration: config)
     result(nil)
+  }
+
+  private func setLogLevel(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let levelString = args["level"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "level is required", details: nil))
+      return
+    }
+    let level = parseLogLevel(levelString)
+    DTDAnalytics.logLevel = level
+    result(nil)
+  }
+
+  // MARK: - Device & User ID
+
+  private func getDeviceId(result: @escaping FlutterResult) {
+    DTDAnalytics.getDeviceId { deviceId in
+      result(deviceId)
+    }
+  }
+
+  private func getSDKVersion(result: @escaping FlutterResult) {
+    DTDAnalytics.getSDKVersion { version in
+      result(version)
+    }
+  }
+
+  private func getUserId(result: @escaping FlutterResult) {
+    DTDAnalytics.getUserId { userId in
+      result(userId)
+    }
   }
 
   private func setUserId(call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -101,6 +201,54 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
     result(nil)
   }
 
+  private func replaceUserId(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let fromUserId = args["fromUserId"] as? String,
+          let toUserId = args["toUserId"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "fromUserId and toUserId are required", details: nil))
+      return
+    }
+    DTDAnalytics.replace(fromUserId: fromUserId, toUserId: toUserId)
+    result(nil)
+  }
+
+  private func setIdentifiersListener(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let hasListener = args["hasListener"] as? Bool else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "hasListener is required", details: nil))
+      return
+    }
+    
+    if hasListener {
+      identifiersListener = DTDIdentifiersListenerWrapper()
+      DTDAnalytics.setIdentifiersListener(listener: identifiersListener)
+    } else {
+      DTDAnalytics.setIdentifiersListener(listener: nil)
+      identifiersListener = nil
+    }
+    result(nil)
+  }
+
+  private func setInitializationCompleteCallback(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает setInitializationCompleteCallback
+    // Это доступно только в macOS SDK
+    result(nil)
+  }
+
+  private func getObfuscatedAccountId(result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает getObfuscatedAccountId напрямую
+    // Возвращаем nil как заглушку
+    result(nil)
+  }
+
+  // MARK: - Level
+
+  private func getCurrentLevel(result: @escaping FlutterResult) {
+    DTDAnalytics.getCurrentLevel { level in
+      result(level)
+    }
+  }
+
   private func setCurrentLevel(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
           let level = args["level"] as? Int else {
@@ -111,16 +259,53 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
     result(nil)
   }
 
-  private func setTrackingAvailability(call: FlutterMethodCall, result: @escaping FlutterResult) {
+  private func levelUp(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
-          let status = args["status"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "status is required", details: nil))
+          let level = args["level"] as? Int else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "level is required", details: nil))
       return
     }
-    let isEnabled = status == "enable"
-    DTDAnalytics.setTrackingAvailability(value: isEnabled)
+    
+    if let balancesMap = args["balances"] as? [String: Any] {
+      let balances = DevtodevPluginHelpers.convertToIntDictionary(balancesMap)
+      DTDAnalytics.levelUp(level: level, balances: balances)
+    } else {
+      DTDAnalytics.levelUp(level: level)
+    }
     result(nil)
   }
+
+  private func currentBalance(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает currentBalance напрямую
+    // Это заглушка
+    result(nil)
+  }
+
+  // MARK: - Tracking
+
+  private func getTrackingAvailability(result: @escaping FlutterResult) {
+    DTDAnalytics.getTrackingAvailability { isEnabled in
+      result(isEnabled)
+    }
+  }
+
+  private func setTrackingAvailability(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let value = args["value"] as? Bool else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "value is required", details: nil))
+      return
+    }
+    DTDAnalytics.setTrackingAvailability(value: value)
+    result(nil)
+  }
+
+  private func coppaControlEnable(result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает coppaControlEnable
+    // Это доступно только в macOS SDK
+    result(nil)
+  }
+
+  // MARK: - Events
 
   private func customEvent(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
@@ -149,150 +334,82 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
     result(nil)
   }
 
-  private func currencyAccrual(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let currencyName = args["currencyName"] as? String,
-          let currencyAmount = args["currencyAmount"] as? Double else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "currencyName and currencyAmount are required", details: nil))
-      return
-    }
-    
-    let source = args["accType"] as? String ?? "unknown"
-    let accrualTypeString = args["purchaseType"] as? String ?? "earned"
-    let accrualType: DTDAccrualType = accrualTypeString.lowercased() == "bought" ? .bought : .earned
-    
-    DTDAnalytics.currencyAccrual(currencyName: currencyName, currencyAmount: Int(currencyAmount), source: source, accrualType: accrualType)
-    result(nil)
-  }
-
-  private func currencyPurchase(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let purchaseType = args["purchaseType"] as? String,
-          let purchaseAmount = args["purchaseAmount"] as? Double,
-          let purchaseName = args["purchaseName"] as? String,
-          let currencyName = args["currencyName"] as? String,
-          let currencyAmount = args["currencyAmount"] as? Double else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "All purchase parameters are required", details: nil))
-      return
-    }
-    // Use virtualCurrencyPayment instead of currencyPurchase
-    DTDAnalytics.virtualCurrencyPayment(purchaseId: purchaseName, purchaseType: purchaseType, purchaseAmount: Int(purchaseAmount), purchasePrice: Int(currencyAmount), purchaseCurrency: currencyName)
-    result(nil)
-  }
-
-  private func levelUp(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let level = args["level"] as? Int else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "level is required", details: nil))
-      return
-    }
-    DTDAnalytics.levelUp(level: level)
-    result(nil)
-  }
-
-  private func tutorialBegin(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let tutorialId = args["tutorialId"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "tutorialId is required", details: nil))
-      return
-    }
-    // Use tutorialStep instead of tutorialBegin
-    // Tutorial step 0 typically means beginning
-    DTDAnalytics.tutorial(step: 0)
-    result(nil)
-  }
-
-  private func tutorialComplete(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let tutorialId = args["tutorialId"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "tutorialId is required", details: nil))
-      return
-    }
-    // Use tutorialStep with a high step number to indicate completion
-    // Or use finishProgressionEvent if available
-    DTDAnalytics.tutorial(step: 999)
-    result(nil)
-  }
-
-  private func setUserAttributes(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    guard let args = call.arguments as? [String: Any],
-          let attributes = args["attributes"] as? [String: Any] else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "attributes are required", details: nil))
-      return
-    }
-    
-    // Set user attributes using DTDUserCard methods
-    // Reserved keys must use specific methods, not the generic set(key:value:) method
-    for (key, value) in attributes {
-      switch key.lowercased() {
-      case "name":
-        if let stringValue = value as? String {
-          DTDUserCard.setName(name: stringValue)
-        }
-      case "email":
-        if let stringValue = value as? String {
-          DTDUserCard.setEmail(email: stringValue)
-        }
-      case "phone":
-        if let stringValue = value as? String {
-          DTDUserCard.setPhone(phone: stringValue)
-        }
-      case "photo":
-        if let stringValue = value as? String {
-          DTDUserCard.setPhoto(photo: stringValue)
-        }
-      case "gender":
-        // Gender must be DTDGender enum, not a string
-        if let genderString = value as? String {
-          let gender: DTDGender
-          switch genderString.lowercased() {
-          case "male", "m":
-            gender = .male
-          case "female", "f":
-            gender = .female
-          default:
-            gender = .unknown
-          }
-          DTDUserCard.setGender(gender: gender)
-        } else if let genderInt = value as? Int, let genderEnum = DTDGender(rawValue: genderInt) {
-          DTDUserCard.setGender(gender: genderEnum)
-        }
-      case "age":
-        if let intValue = value as? Int {
-          DTDUserCard.setAge(age: intValue)
-        } else if let doubleValue = value as? Double {
-          DTDUserCard.setAge(age: Int(doubleValue))
-        }
-      case "cheater":
-        if let boolValue = value as? Bool {
-          DTDUserCard.setCheater(cheater: boolValue)
-        }
-      default:
-        // For non-reserved keys, use the generic set method
-        if let boolValue = value as? Bool {
-          DTDUserCard.set(key: key, value: boolValue)
-        } else if let intValue = value as? Int {
-          DTDUserCard.set(key: key, value: intValue)
-        } else if let doubleValue = value as? Double {
-          DTDUserCard.set(key: key, value: doubleValue)
-        } else if let stringValue = value as? String {
-          DTDUserCard.set(key: key, value: stringValue)
-        }
-      }
-    }
-    result(nil)
-  }
-
-  private func getPushToken(result: @escaping FlutterResult) {
-    // iOS push token получается через APNs, не через devtodev SDK напрямую
-    // Возвращаем nil, так как токен должен быть получен через Firebase или другой сервис
-    result(nil)
-  }
-
   private func sendBufferedEvents(result: @escaping FlutterResult) {
     DTDAnalytics.sendBufferedEvents()
     result(nil)
   }
+
+  // MARK: - Currency
+
+  private func currencyAccrual(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let currencyName = args["currencyName"] as? String,
+          let currencyAmount = args["currencyAmount"] as? Int,
+          let source = args["source"] as? String,
+          let accrualTypeValue = args["accrualType"] as? Int else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "currencyName, currencyAmount, source, and accrualType are required", details: nil))
+      return
+    }
+    
+    let accrualType = DevtodevPluginHelpers.parseAccrualType(accrualTypeValue)
+    DTDAnalytics.currencyAccrual(currencyName: currencyName, currencyAmount: currencyAmount, source: source, accrualType: accrualType)
+    result(nil)
+  }
+
+  private func virtualCurrencyPayment(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let purchaseId = args["purchaseId"] as? String,
+          let purchaseType = args["purchaseType"] as? String,
+          let purchaseAmount = args["purchaseAmount"] as? Int else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "purchaseId, purchaseType, and purchaseAmount are required", details: nil))
+      return
+    }
+    
+    if let purchasePrice = args["purchasePrice"] as? Int,
+       let purchaseCurrency = args["purchaseCurrency"] as? String {
+      DTDAnalytics.virtualCurrencyPayment(purchaseId: purchaseId, purchaseType: purchaseType, purchaseAmount: purchaseAmount, purchasePrice: purchasePrice, purchaseCurrency: purchaseCurrency)
+    } else if let resources = args["resources"] as? [String: Any] {
+      let resourcesDict = DevtodevPluginHelpers.convertToIntDictionary(resources)
+      DTDAnalytics.virtualCurrencyPayment(purchaseId: purchaseId, purchaseType: purchaseType, purchaseAmount: purchaseAmount, resources: resourcesDict)
+    } else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "Either purchasePrice/purchaseCurrency or resources must be provided", details: nil))
+      return
+    }
+    result(nil)
+  }
+
+  private func realCurrencyPayment(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let orderId = args["orderId"] as? String,
+          let price = args["price"] as? Double,
+          let productId = args["productId"] as? String,
+          let currencyCode = args["currencyCode"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "All payment parameters are required", details: nil))
+      return
+    }
+    DTDAnalytics.realCurrencyPayment(orderId: orderId, price: price, productId: productId, currencyCode: currencyCode)
+    result(nil)
+  }
+
+  private func subscriptionPayment(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает subscriptionPayment напрямую
+    // Это заглушка
+    result(nil)
+  }
+
+  private func subscriptionHistory(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает subscriptionHistory напрямую
+    // Это заглушка
+    result(nil)
+  }
+
+  private func isRestoreTransactionHistoryRequired(result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает isRestoreTransactionHistoryRequired напрямую
+    // Это заглушка
+    result(false)
+  }
+
+  // MARK: - Progression
 
   private func startProgressionEvent(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
@@ -332,26 +449,10 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
         params.duration = duration
       }
       if let spent = parameters["spent"] as? [String: Any] {
-        var spentDict: [String: Int] = [:]
-        for (key, value) in spent {
-          if let intValue = value as? Int {
-            spentDict[key] = intValue
-          } else if let doubleValue = value as? Double {
-            spentDict[key] = Int(doubleValue)
-          }
-        }
-        params.spent = spentDict
+        params.spent = DevtodevPluginHelpers.convertToIntDictionary(spent)
       }
       if let earned = parameters["earned"] as? [String: Any] {
-        var earnedDict: [String: Int] = [:]
-        for (key, value) in earned {
-          if let intValue = value as? Int {
-            earnedDict[key] = intValue
-          } else if let doubleValue = value as? Double {
-            earnedDict[key] = Int(doubleValue)
-          }
-        }
-        params.earned = earnedDict
+        params.earned = DevtodevPluginHelpers.convertToIntDictionary(earned)
       }
       DTDAnalytics.finishProgressionEvent(eventName: eventName, parameters: params)
     } else {
@@ -360,100 +461,311 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
     result(nil)
   }
 
-  private func realCurrencyPayment(call: FlutterMethodCall, result: @escaping FlutterResult) {
+  // MARK: - Social Network
+
+  private func socialNetworkConnect(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
-          let orderId = args["orderId"] as? String,
-          let price = args["price"] as? Double,
-          let productId = args["productId"] as? String,
-          let currencyCode = args["currencyCode"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "All payment parameters are required", details: nil))
+          let socialNetworkName = args["socialNetwork"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "socialNetwork is required", details: nil))
       return
     }
-    DTDAnalytics.realCurrencyPayment(orderId: orderId, price: price, productId: productId, currencyCode: currencyCode)
+    let socialNetwork = DTDSocialNetwork(name: socialNetworkName)
+    DTDAnalytics.socialNetworkConnect(socialNetwork: socialNetwork)
     result(nil)
   }
 
-  private func getDeviceId(result: @escaping FlutterResult) {
-    DTDAnalytics.getDeviceId { deviceId in
-      result(deviceId)
-    }
-  }
-
-  private func getSDKVersion(result: @escaping FlutterResult) {
-    DTDAnalytics.getSDKVersion { version in
-      result(version)
-    }
-  }
-
-  private func getTrackingAvailability(result: @escaping FlutterResult) {
-    DTDAnalytics.getTrackingAvailability { isEnabled in
-      result(isEnabled ? "enable" : "disable")
-    }
-  }
-
-  private func getUserId(result: @escaping FlutterResult) {
-    DTDAnalytics.getUserId { userId in
-      result(userId)
-    }
-  }
-
-  private func getCurrentLevel(result: @escaping FlutterResult) {
-    DTDAnalytics.getCurrentLevel { level in
-      result(level)
-    }
-  }
-
-  private func replaceUserId(call: FlutterMethodCall, result: @escaping FlutterResult) {
+  private func socialNetworkPost(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
-          let fromUserId = args["fromUserId"] as? String,
-          let toUserId = args["toUserId"] as? String else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "fromUserId and toUserId are required", details: nil))
+          let socialNetworkName = args["socialNetwork"] as? String,
+          let reason = args["reason"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "socialNetwork and reason are required", details: nil))
       return
     }
-    DTDAnalytics.replace(fromUserId: fromUserId, toUserId: toUserId)
+    let socialNetwork = DTDSocialNetwork(name: socialNetworkName)
+    DTDAnalytics.socialNetworkPost(socialNetwork: socialNetwork, reason: reason)
     result(nil)
   }
 
-  private func levelUpWithBalances(call: FlutterMethodCall, result: @escaping FlutterResult) {
+  // MARK: - Tutorial & Referrer
+
+  private func tutorial(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
-          let level = args["level"] as? Int else {
-      result(FlutterError(code: "INVALID_ARGUMENT", message: "level is required", details: nil))
+          let step = args["step"] as? Int else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "step is required", details: nil))
+      return
+    }
+    DTDAnalytics.tutorial(step: step)
+    result(nil)
+  }
+
+  private func referrer(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let utmData = args["utmData"] as? [String: String] else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "utmData is required", details: nil))
       return
     }
     
-    var balances: [String: Int] = [:]
-    if let balancesMap = args["balances"] as? [String: Any] {
-      for (key, value) in balancesMap {
-        if let intValue = value as? Int {
-          balances[key] = intValue
-        } else if let doubleValue = value as? Double {
-          balances[key] = Int(doubleValue)
-        }
+    var referralData: [DTDReferralProperty: String] = [:]
+    for (key, value) in utmData {
+      if let property = parseReferralProperty(key) {
+        referralData[property] = value
       }
     }
+    DTDAnalytics.referrer(utmData: referralData)
+    result(nil)
+  }
+
+  // MARK: - Ad Impression
+
+  private func adImpression(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает adImpression напрямую
+    // Это заглушка
+    result(nil)
+  }
+
+  // MARK: - AB Test
+
+  private func initializeWithAbTest(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает initializeWithAbTest напрямую
+    // Это доступно только в macOS/Android SDK
+    result(nil)
+  }
+
+  // MARK: - AntiCheat
+
+  private func verifyPayment(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает verifyPayment с параметрами
+    // Используем метод без параметров
+    DTDAntiCheat.verifyPayment { [weak self] response in
+      guard let self = self else { return }
+      var resultMap: [String: Any] = [:]
+      resultMap["verificationResult"] = response.verificationResult
+      resultMap["receiptStatus"] = self.receiptStatusToString(response.receiptStatus)
+      result(resultMap)
+    }
+  }
+
+  // MARK: - UserCard
+
+  private func userCardSet(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let key = args["key"] as? String,
+          let value = args["value"] else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "key and value are required", details: nil))
+      return
+    }
     
-    if !balances.isEmpty {
-      DTDAnalytics.levelUp(level: level, balances: balances)
+    if let boolValue = value as? Bool {
+      DTDUserCard.set(key: key, value: boolValue)
+    } else if let intValue = value as? Int {
+      DTDUserCard.set(key: key, value: intValue)
+    } else if let doubleValue = value as? Double {
+      DTDUserCard.set(key: key, value: doubleValue)
+    } else if let stringValue = value as? String {
+      DTDUserCard.set(key: key, value: stringValue)
     } else {
-      DTDAnalytics.levelUp(level: level)
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "Unsupported value type", details: nil))
+      return
     }
     result(nil)
   }
 
-  private func parseLogLevel(_ level: String) -> DTDLogLevel {
-    switch level {
-    case "none":
-      return .no
-    case "error":
-      return .error
-    case "warning":
-      return .warning
-    case "info":
-      return .info
-    case "debug":
-      return .debug
-    default:
-      return .no
+  private func userCardGetValue(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let key = args["key"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "key is required", details: nil))
+      return
     }
+    DTDUserCard.getValue(key: key) { value in
+      result(value)
+    }
+  }
+
+  private func userCardUnset(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let property = args["property"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "property is required", details: nil))
+      return
+    }
+    DTDUserCard.unset(property: property)
+    result(nil)
+  }
+
+  private func userCardUnsetList(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let properties = args["properties"] as? [String] else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "properties is required", details: nil))
+      return
+    }
+    DTDUserCard.unset(properties: properties)
+    result(nil)
+  }
+
+  private func userCardIncrement(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let key = args["key"] as? String,
+          let value = args["value"] else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "key and value are required", details: nil))
+      return
+    }
+    
+    guard DevtodevPluginHelpers.validateIncrementValue(value) else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "Value must be Int or Double", details: nil))
+      return
+    }
+    
+    if let intValue = value as? Int {
+      DTDUserCard.increment(key: key, value: intValue)
+    } else if let doubleValue = value as? Double {
+      DTDUserCard.increment(key: key, value: doubleValue)
+    }
+    result(nil)
+  }
+
+  private func userCardClearUser(result: @escaping FlutterResult) {
+    DTDUserCard.clearUser()
+    result(nil)
+  }
+
+  private func userCardSetName(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let name = args["name"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "name is required", details: nil))
+      return
+    }
+    DTDUserCard.setName(name: name)
+    result(nil)
+  }
+
+  private func userCardSetEmail(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let email = args["email"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "email is required", details: nil))
+      return
+    }
+    DTDUserCard.setEmail(email: email)
+    result(nil)
+  }
+
+  private func userCardSetPhone(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let phone = args["phone"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "phone is required", details: nil))
+      return
+    }
+    DTDUserCard.setPhone(phone: phone)
+    result(nil)
+  }
+
+  private func userCardSetPhoto(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let photo = args["photo"] as? String else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "photo is required", details: nil))
+      return
+    }
+    DTDUserCard.setPhoto(photo: photo)
+    result(nil)
+  }
+
+  private func userCardSetGender(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let genderValue = args["gender"] as? Int,
+          let gender = DevtodevPluginHelpers.parseGender(genderValue) else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "gender is required", details: nil))
+      return
+    }
+    DTDUserCard.setGender(gender: gender)
+    result(nil)
+  }
+
+  private func userCardSetAge(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let age = args["age"] as? Int else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "age is required", details: nil))
+      return
+    }
+    DTDUserCard.setAge(age: age)
+    result(nil)
+  }
+
+  private func userCardSetCheater(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let cheater = args["cheater"] as? Bool else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "cheater is required", details: nil))
+      return
+    }
+    DTDUserCard.setCheater(cheater: cheater)
+    result(nil)
+  }
+
+  private func userCardSetTester(call: FlutterMethodCall, result: @escaping FlutterResult) {
+    // iOS SDK не поддерживает setTester
+    // Это заглушка
+    result(nil)
+  }
+
+  private func userCardGetName(result: @escaping FlutterResult) {
+    DTDUserCard.getName { name in
+      result(name)
+    }
+  }
+
+  private func userCardGetEmail(result: @escaping FlutterResult) {
+    DTDUserCard.getEmail { email in
+      result(email)
+    }
+  }
+
+  private func userCardGetPhone(result: @escaping FlutterResult) {
+    DTDUserCard.getPhone { phone in
+      result(phone)
+    }
+  }
+
+  private func userCardGetPhoto(result: @escaping FlutterResult) {
+    DTDUserCard.getPhoto { photo in
+      result(photo)
+    }
+  }
+
+  private func userCardGetGender(result: @escaping FlutterResult) {
+    DTDUserCard.getGender { gender in
+      result(gender.rawValue)
+    }
+  }
+
+  private func userCardGetAge(result: @escaping FlutterResult) {
+    DTDUserCard.getAge { age in
+      result(age)
+    }
+  }
+
+  private func userCardGetCheater(result: @escaping FlutterResult) {
+    DTDUserCard.getCheater { cheater in
+      result(cheater)
+    }
+  }
+
+  // MARK: - Helpers
+
+  private func parseLogLevel(_ level: String) -> DTDLogLevel {
+    return DevtodevPluginHelpers.parseLogLevel(level)
+  }
+
+  private func parseReferralProperty(_ key: String) -> DTDReferralProperty? {
+    return DevtodevPluginHelpers.parseReferralProperty(key)
+  }
+
+  private func receiptStatusToString(_ status: DTDReceiptStatus) -> String {
+    return DevtodevPluginHelpers.receiptStatusToString(status)
+  }
+}
+
+// MARK: - DTDIdentifiersListener Wrapper
+
+private class DTDIdentifiersListenerWrapper: NSObject, DTDIdentifiersListener {
+  func didReceiveDevtodevId(with devtodevId: Int) {
+    // TODO: Отправить событие через EventChannel или MethodChannel
+    // Пока просто заглушка
   }
 }

@@ -14,7 +14,7 @@ EXTERNAL SOURCES:
     :path: Flutter/ephemeral
 
 SPEC CHECKSUMS:
-  devtodev: 60cf160155a5b5d469538a93c50046ee9506d5df
+  devtodev: 57ef7b0a95f0ee8c364b83bc70d56433edc6d651
   FlutterMacOS: d0db08ddef1a9af05a5ec4b724367152bb0500b1
 
 PODFILE CHECKSUM: 54d867c82ac51cbd61b565781b9fada492027009
