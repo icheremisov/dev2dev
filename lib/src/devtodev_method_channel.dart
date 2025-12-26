@@ -15,12 +15,12 @@ import 'listeners/dtd_remote_config_listener.dart';
 class MethodChannelDevtodev extends DevtodevPlatform {
   static const MethodChannel _channel = MethodChannel('devtodev');
   static const EventChannel _eventChannel = EventChannel('devtodev/events');
-  
+
   DTDIdentifiersListener? _identifiersListener;
   Function()? _initializationCompleteCallback;
   // ignore: unused_field
   late final StreamSubscription<dynamic> _eventSubscription;
-  
+
   MethodChannelDevtodev() {
     _eventSubscription = _eventChannel.receiveBroadcastStream().listen(
       _handleEvent,
@@ -29,11 +29,11 @@ class MethodChannelDevtodev extends DevtodevPlatform {
       },
     );
   }
-  
+
   void _handleEvent(dynamic event) {
     if (event is Map) {
       final eventType = event['type'] as String?;
-      
+
       switch (eventType) {
         case 'identifiersListener.didReceiveDevtodevId':
           final devtodevId = event['devtodevId'] as int?;

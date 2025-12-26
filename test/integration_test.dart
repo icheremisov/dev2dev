@@ -1,8 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:devtodev/devtodev.dart';
-import 'package:devtodev/src/models/dtd_analytics_configuration.dart';
-import 'package:devtodev/src/models/dtd_log_level.dart';
-import 'package:devtodev/src/models/dtd_tracking_status.dart';
 import 'package:flutter/services.dart';
 
 /// Интеграционные тесты для проверки работы плагина

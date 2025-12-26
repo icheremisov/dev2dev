@@ -28,13 +28,13 @@ class DevtodevExamplePage extends StatefulWidget {
   State<DevtodevExamplePage> createState() => _DevtodevExamplePageState();
 }
 
-class _DevtodevExamplePageState extends State<DevtodevExamplePage> implements DTDIdentifiersListener {
+class _DevtodevExamplePageState extends State<DevtodevExamplePage>
+    implements DTDIdentifiersListener {
   @override
   void didReceiveDevtodevId(int devtodevId) {
     // Обработка получения devtodev ID
-    print('Received devtodev ID: $devtodevId');
+    _showMessage('Received devtodev ID: $devtodevId');
   }
-
 
   bool _initialized = false;
 
@@ -105,8 +105,8 @@ class _DevtodevExamplePageState extends State<DevtodevExamplePage> implements DT
       );
       Devtodev.setIdentifiersListener(this);
       Devtodev.setInitializationCompleteCallback(() => {
-        print('Devtodev SDK initialization complete'),
-      });
+            _showMessage('Devtodev SDK initialization complete'),
+          });
       Devtodev.initialize(_appKeyController.text, configuration: config);
       setState(() {
         _initialized = true;
