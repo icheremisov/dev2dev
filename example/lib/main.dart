@@ -28,8 +28,16 @@ class DevtodevExamplePage extends StatefulWidget {
   State<DevtodevExamplePage> createState() => _DevtodevExamplePageState();
 }
 
-class _DevtodevExamplePageState extends State<DevtodevExamplePage> {
+class _DevtodevExamplePageState extends State<DevtodevExamplePage> implements DTDIdentifiersListener {
+  @override
+  void didReceiveDevtodevId(int devtodevId) {
+    // Обработка получения devtodev ID
+    print('Received devtodev ID: $devtodevId');
+  }
+
+
   bool _initialized = false;
+
   final TextEditingController _appKeyController = TextEditingController(
     text: 'YOUR_APP_ID',
   );
@@ -95,6 +103,10 @@ class _DevtodevExamplePageState extends State<DevtodevExamplePage> {
         userId: 'flutter_user_${DateTime.now().millisecondsSinceEpoch}',
         trackingAvailability: DTDTrackingStatus.enable,
       );
+      Devtodev.setIdentifiersListener(this);
+      Devtodev.setInitializationCompleteCallback(() => {
+        print('Devtodev SDK initialization complete'),
+      });
       Devtodev.initialize(_appKeyController.text, configuration: config);
       setState(() {
         _initialized = true;

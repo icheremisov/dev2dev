@@ -2,13 +2,24 @@ import FlutterMacOS
 import AppKit
 import DTDAnalytics
 
-public class DevtodevPlugin: NSObject, FlutterPlugin {
-  private var identifiersListener: DTDIdentifiersListenerWrapper?
+public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
+  fileprivate var eventSink: FlutterEventSink?
+  private var eventChannel: FlutterEventChannel?
+  private var initializationCompleteCallback: (() -> Void)?
+  private var savedDevtodevId: Int64?
+  private var hasIdentifiersListener: Bool = false
   
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "devtodev", binaryMessenger: registrar.messenger)
     let instance = DevtodevPlugin()
     registrar.addMethodCallDelegate(instance, channel: channel)
+    
+    // Инициализируем EventChannel для событий
+    instance.eventChannel = FlutterEventChannel(name: "devtodev/events", binaryMessenger: registrar.messenger)
+    instance.eventChannel?.setStreamHandler(instance)
+    
+    // Подписываемся на получение идентификатора сразу при регистрации
+    DTDAnalytics.setIdentifiersListener(listener: instance)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -221,20 +232,62 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
       return
     }
     
-    if hasListener {
-      identifiersListener = DTDIdentifiersListenerWrapper()
-      DTDAnalytics.setIdentifiersListener(listener: identifiersListener)
-    } else {
-      DTDAnalytics.setIdentifiersListener(listener: nil)
-      identifiersListener = nil
+    hasIdentifiersListener = hasListener
+    
+    // Если идентификатор уже получен, сразу отправляем событие
+    if hasListener, let devtodevId = savedDevtodevId {
+      sendDevtodevIdEvent(devtodevId: devtodevId)
     }
+    
     result(nil)
+  }
+  
+  // MARK: - DTDIdentifiersListener
+  
+  public func didReceiveDevtodevId(with devtodevId: Int64) {
+    // Сохраняем идентификатор локально
+    savedDevtodevId = devtodevId
+    
+    // Если есть активный listener, отправляем событие
+    if hasIdentifiersListener {
+      sendDevtodevIdEvent(devtodevId: devtodevId)
+    }
+  }
+  
+  private func sendDevtodevIdEvent(devtodevId: Int64) {
+    // Отправляем событие из главного потока для потокобезопасности
+    DispatchQueue.main.async { [weak self] in
+      guard let self = self, let eventSink = self.eventSink else {
+        return
+      }
+      eventSink([
+        "type": "identifiersListener.didReceiveDevtodevId",
+        "devtodevId": devtodevId
+      ])
+    }
   }
 
   private func setInitializationCompleteCallback(call: FlutterMethodCall, result: @escaping FlutterResult) {
-    // macOS SDK поддерживает setInitializationCompleteCallback
-    // TODO: Реализовать callback через EventChannel или MethodChannel при необходимости
-    DTDAnalytics.setInitializationCompleteCallback(callback: nil)
+    guard let args = call.arguments as? [String: Any],
+          let hasCallback = args["hasCallback"] as? Bool else {
+      result(FlutterError(code: "INVALID_ARGUMENT", message: "hasCallback is required", details: nil))
+      return
+    }
+    
+    if hasCallback {
+      initializationCompleteCallback = { [weak self] in
+        // Отправляем событие из главного потока для потокобезопасности
+        DispatchQueue.main.async {
+          self?.eventSink?([
+            "type": "initializationComplete"
+          ])
+        }
+      }
+      DTDAnalytics.setInitializationCompleteCallback(callback: initializationCompleteCallback)
+    } else {
+      DTDAnalytics.setInitializationCompleteCallback(callback: nil)
+      initializationCompleteCallback = nil
+    }
     result(nil)
   }
 
@@ -804,11 +857,25 @@ public class DevtodevPlugin: NSObject, FlutterPlugin {
   }
 }
 
-// MARK: - DTDIdentifiersListener Wrapper
+// MARK: - FlutterStreamHandler
 
-private class DTDIdentifiersListenerWrapper: NSObject, DTDIdentifiersListener {
-  func didReceiveDevtodevId(with devtodevId: Int64) {
-    // TODO: Отправить событие через EventChannel или MethodChannel
-    // Пока просто заглушка
+extension DevtodevPlugin: FlutterStreamHandler {
+  public func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+    // onListen вызывается из главного потока Flutter engine, поэтому можно безопасно присваивать синхронно
+    eventSink = events
+    
+    // Если идентификатор уже получен, отправляем его сразу при подключении к EventChannel
+    if let devtodevId = savedDevtodevId, hasIdentifiersListener {
+      sendDevtodevIdEvent(devtodevId: devtodevId)
+    }
+    
+    return nil
+  }
+  
+  public func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    // onCancel вызывается из главного потока Flutter engine, поэтому можно безопасно присваивать синхронно
+    eventSink = nil
+    return nil
   }
 }
+

@@ -9,6 +9,11 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.EventChannel.StreamHandler
+import io.flutter.plugin.common.EventChannel.EventSink
+import android.os.Handler
+import android.os.Looper
 // Импорты для devtodev Android SDK
 import com.devtodev.analytics.external.analytics.DTDAnalytics
 import com.devtodev.analytics.external.analytics.DTDAnalyticsConfiguration
@@ -29,13 +34,19 @@ import com.devtodev.analytics.external.abtest.DTDRemoteConfigListener
 import com.devtodev.analytics.external.abtest.DTDRemoteConfigReceiveResult
 import com.devtodev.analytics.external.abtest.DTDRemoteConfigChangeResult
 
-class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
+class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, StreamHandler {
     private lateinit var channel: MethodChannel
+    private lateinit var eventChannel: EventChannel
     private var activity: Activity? = null
+    private var eventSink: EventSink? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onAttachedToEngine(@NonNull flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "devtodev")
         channel.setMethodCallHandler(this)
+        
+        eventChannel = EventChannel(flutterPluginBinding.binaryMessenger, "devtodev/events")
+        eventChannel.setStreamHandler(this)
     }
 
     override fun onMethodCall(@NonNull call: MethodCall, @NonNull result: Result) {
@@ -199,8 +210,14 @@ class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
         if (hasListener) {
             val listener = object : DTDIdentifiersListener {
                 override fun didReceiveDevtodevId(devtodevId: Long) {
-                    // Send to Flutter via EventChannel or callback
-                    // For now, just acknowledge
+                    // Отправляем событие из главного потока для потокобезопасности
+                    val eventMap = mapOf(
+                        "type" to "identifiersListener.didReceiveDevtodevId",
+                        "devtodevId" to devtodevId
+                    )
+                    mainHandler.post {
+                        eventSink?.success(eventMap)
+                    }
                 }
             }
             DTDAnalytics.setIdentifiersListener(listener)
@@ -216,7 +233,13 @@ class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
         
         if (hasCallback) {
             DTDAnalytics.setInitializationCompleteCallback {
-                // Callback called when initialization is complete
+                // Отправляем событие из главного потока для потокобезопасности
+                val eventMap = mapOf(
+                    "type" to "initializationComplete"
+                )
+                mainHandler.post {
+                    eventSink?.success(eventMap)
+                }
             }
         } else {
             DTDAnalytics.setInitializationCompleteCallback(null)
@@ -937,6 +960,15 @@ class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     override fun onDetachedFromEngine(@NonNull binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        eventChannel.setStreamHandler(null)
+    }
+    
+    override fun onListen(arguments: Any?, events: EventSink?) {
+        eventSink = events
+    }
+    
+    override fun onCancel(arguments: Any?) {
+        eventSink = null
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
