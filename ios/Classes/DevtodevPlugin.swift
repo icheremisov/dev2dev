@@ -682,7 +682,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "name is required", details: nil))
       return
     }
-    DTDUserCard.setName(name: name)
+    DTDUserCard.set(key: "name", value: name)
     result(nil)
   }
 
@@ -692,7 +692,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "email is required", details: nil))
       return
     }
-    DTDUserCard.setEmail(email: email)
+    DTDUserCard.set(key: "email", value: email)
     result(nil)
   }
 
@@ -702,7 +702,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "phone is required", details: nil))
       return
     }
-    DTDUserCard.setPhone(phone: phone)
+    DTDUserCard.set(key: "phone", value: phone)
     result(nil)
   }
 
@@ -712,18 +712,17 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "photo is required", details: nil))
       return
     }
-    DTDUserCard.setPhoto(photo: photo)
+    DTDUserCard.set(key: "photo", value: photo)
     result(nil)
   }
 
   private func userCardSetGender(call: FlutterMethodCall, result: @escaping FlutterResult) {
     guard let args = call.arguments as? [String: Any],
-          let genderValue = args["gender"] as? Int,
-          let gender = DevtodevPluginHelpers.parseGender(genderValue) else {
+          let gender = args["gender"] as? Int else {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "gender is required", details: nil))
       return
     }
-    DTDUserCard.setGender(gender: gender)
+    DTDUserCard.set(key: "gender", value: gender)
     result(nil)
   }
 
@@ -733,7 +732,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
       result(FlutterError(code: "INVALID_ARGUMENT", message: "age is required", details: nil))
       return
     }
-    DTDUserCard.setAge(age: age)
+    DTDUserCard.set(key: "age", value: age)
     result(nil)
   }
 
@@ -754,44 +753,44 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
   }
 
   private func userCardGetName(result: @escaping FlutterResult) {
-    DTDUserCard.getName { name in
-      result(name)
+    DTDUserCard.getValue(key: "name") { value in
+      result(value as? String)
     }
   }
 
   private func userCardGetEmail(result: @escaping FlutterResult) {
-    DTDUserCard.getEmail { email in
-      result(email)
+    DTDUserCard.getValue(key: "email") { value in
+      result(value as? String)
     }
   }
 
   private func userCardGetPhone(result: @escaping FlutterResult) {
-    DTDUserCard.getPhone { phone in
-      result(phone)
+    DTDUserCard.getValue(key: "phone") { value in
+      result(value as? String)
     }
   }
 
   private func userCardGetPhoto(result: @escaping FlutterResult) {
-    DTDUserCard.getPhoto { photo in
-      result(photo)
+    DTDUserCard.getValue(key: "photo") { value in
+      result(value as? String)
     }
   }
 
   private func userCardGetGender(result: @escaping FlutterResult) {
-    DTDUserCard.getGender { gender in
-      result(gender.rawValue)
+    DTDUserCard.getValue(key: "gender") { value in
+      result(value as? Int)
     }
   }
 
   private func userCardGetAge(result: @escaping FlutterResult) {
-    DTDUserCard.getAge { age in
-      result(age)
+    DTDUserCard.getValue(key: "age") { value in
+      result(value as? Int)
     }
   }
 
   private func userCardGetCheater(result: @escaping FlutterResult) {
-    DTDUserCard.getCheater { cheater in
-      result(cheater)
+    DTDUserCard.getValue(key: "cheater") { value in
+      result(value as? Bool)
     }
   }
 

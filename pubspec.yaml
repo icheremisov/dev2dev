@@ -1,6 +1,6 @@
 name: devtodev
 description: Flutter plugin wrapper for devtodev SDK 2.0+ supporting iOS, Android, macOS, Windows, and Web platforms.
-version: 1.1.0
+version: 1.1.1
 homepage: https://github.com/icheremisov/dev2dev
 repository: https://github.com/icheremisov/dev2dev
 issue_tracker: https://github.com/icheremisov/dev2dev/issues

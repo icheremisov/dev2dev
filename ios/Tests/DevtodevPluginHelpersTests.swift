@@ -146,19 +146,19 @@ class DevtodevPluginHelpersTests: XCTestCase {
   func testParseGender_Unknown() {
     let result = DevtodevPluginHelpers.parseGender(0)
     XCTAssertNotNil(result)
-    XCTAssertEqual(result, .unknown)
+    XCTAssertEqual(result, 0)
   }
   
   func testParseGender_Male() {
     let result = DevtodevPluginHelpers.parseGender(1)
     XCTAssertNotNil(result)
-    XCTAssertEqual(result, .male)
+    XCTAssertEqual(result, 1)
   }
   
   func testParseGender_Female() {
     let result = DevtodevPluginHelpers.parseGender(2)
     XCTAssertNotNil(result)
-    XCTAssertEqual(result, .female)
+    XCTAssertEqual(result, 2)
   }
   
   func testParseGender_Invalid() {

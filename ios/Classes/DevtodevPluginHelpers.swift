@@ -66,9 +66,14 @@ public class DevtodevPluginHelpers {
     return value == 1 ? .bought : .earned
   }
   
-  /// Конвертация gender из Int
-  public static func parseGender(_ value: Int) -> DTDGender? {
-    return DTDGender(rawValue: value)
+  /// Валидация gender из Int для iOS SDK, где enum может быть недоступен в публичном API
+  public static func parseGender(_ value: Int) -> Int? {
+    switch value {
+    case 0, 1, 2:
+      return value
+    default:
+      return nil
+    }
   }
   
   /// Валидация и конвертация параметров для userCardSet
