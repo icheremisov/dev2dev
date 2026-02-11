@@ -15,7 +15,7 @@ Flutter plugin wrapper for devtodev SDK 2.0+ supporting iOS, Android, macOS, Win
   s.source           = { :path => '.' }
   s.source_files = 'Classes/**/*'
   s.dependency 'Flutter'
-  s.dependency 'DTDAnalytics', '~> 2.0.0'
+  s.dependency 'DTDAnalytics', '~> 2.6.0'
   s.platform = :ios, '9.0'
 
   # Flutter.framework does not contain a i386 slice.

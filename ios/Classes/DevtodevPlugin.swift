@@ -7,6 +7,7 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
   private var eventChannel: FlutterEventChannel?
   private var savedDevtodevId: Int?
   private var hasIdentifiersListener: Bool = false
+  private var isInitialized: Bool = false
   
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "devtodev", binaryMessenger: registrar.messenger())
@@ -16,9 +17,6 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
     // Инициализируем EventChannel для событий
     instance.eventChannel = FlutterEventChannel(name: "devtodev/events", binaryMessenger: registrar.messenger())
     instance.eventChannel?.setStreamHandler(instance)
-    
-    // Подписываемся на получение идентификатора сразу при регистрации
-    DTDAnalytics.setIdentifiersListener(listener: instance)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -167,6 +165,8 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
     }
 
     DTDAnalytics.initialize(applicationKey: applicationKey, configuration: config)
+    isInitialized = true
+    applyIdentifiersListenerState()
     result(nil)
   }
 
@@ -235,8 +235,21 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
     if hasListener, let devtodevId = savedDevtodevId {
       sendDevtodevIdEvent(devtodevId: devtodevId)
     }
+
+    // Регистрируем нативный listener только после initialize, чтобы избежать раннего доступа SDK к backend identifiers.
+    if isInitialized {
+      applyIdentifiersListenerState()
+    }
     
     result(nil)
+  }
+
+  private func applyIdentifiersListenerState() {
+    if hasIdentifiersListener {
+      DTDAnalytics.setIdentifiersListener(listener: self)
+    } else {
+      DTDAnalytics.setIdentifiersListener(listener: nil)
+    }
   }
   
   // MARK: - DTDIdentifiersListener

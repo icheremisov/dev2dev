@@ -56,7 +56,7 @@ platform :ios, '9.0'
 
 target 'Runner' do
   use_frameworks!
-  pod 'DTDAnalytics', '~> 2.0.0'
+  pod 'DTDAnalytics', '~> 2.6.0'
 end
 ```
 
