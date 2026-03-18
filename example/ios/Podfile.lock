@@ -1,5 +1,5 @@
 PODS:
-  - devtodev (1.1.0):
+  - devtodev (1.1.2):
     - DTDAnalytics (~> 2.6.0)
     - Flutter
   - DTDAnalytics (2.6.0):
@@ -22,7 +22,7 @@ EXTERNAL SOURCES:
     :path: Flutter
 
 SPEC CHECKSUMS:
-  devtodev: ca2cf4336711b7fd1ebc8e544e41e7589882607d
+  devtodev: 6ba18000109fe3c0c9f560d2e46f0cc35a5f0302
   DTDAnalytics: f5efc7f72aacf44300290af724280a086af3852c
   Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
 

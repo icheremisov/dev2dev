@@ -36,9 +36,9 @@ class MethodChannelDevtodev extends DevtodevPlatform {
 
       switch (eventType) {
         case 'identifiersListener.didReceiveDevtodevId':
-          final devtodevId = event['devtodevId'] as int?;
-          if (devtodevId != null) {
-            _identifiersListener?.didReceiveDevtodevId(devtodevId);
+          final rawDevtodevId = event['devtodevId'];
+          if (rawDevtodevId is num) {
+            _identifiersListener?.didReceiveDevtodevId(rawDevtodevId.toInt());
           }
           break;
         case 'initializationComplete':

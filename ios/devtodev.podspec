@@ -4,7 +4,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'devtodev'
-  s.version          = '1.1.0'
+  s.version          = '1.1.2'
   s.summary          = 'Flutter plugin wrapper for devtodev SDK'
   s.description      = <<-DESC
 Flutter plugin wrapper for devtodev SDK 2.0+ supporting iOS, Android, macOS, Windows, and Web platforms.

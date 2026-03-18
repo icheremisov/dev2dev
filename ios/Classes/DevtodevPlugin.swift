@@ -236,7 +236,9 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
       sendDevtodevIdEvent(devtodevId: devtodevId)
     }
 
-    // Регистрируем нативный listener только после initialize, чтобы избежать раннего доступа SDK к backend identifiers.
+    // Flutter-listener управляет только отправкой событий в Dart.
+    // Нативный listener удерживаем активным после initialize, чтобы не терять devtodevId,
+    // если SDK вернул его раньше подключения Flutter-listener.
     if isInitialized {
       applyIdentifiersListenerState()
     }
@@ -245,11 +247,10 @@ public class DevtodevPlugin: NSObject, FlutterPlugin, DTDIdentifiersListener {
   }
 
   private func applyIdentifiersListenerState() {
-    if hasIdentifiersListener {
-      DTDAnalytics.setIdentifiersListener(listener: self)
-    } else {
-      DTDAnalytics.setIdentifiersListener(listener: nil)
+    guard isInitialized else {
+      return
     }
+    DTDAnalytics.setIdentifiersListener(listener: self)
   }
   
   // MARK: - DTDIdentifiersListener
@@ -830,4 +831,3 @@ extension DevtodevPlugin: FlutterStreamHandler {
     return nil
   }
 }
-
