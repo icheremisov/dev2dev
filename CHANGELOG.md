@@ -1,3 +1,18 @@
+## 1.2.0
+
+- Swift Package Manager support for iOS and macOS alongside CocoaPods: Swift
+  sources moved to `ios/devtodev/Sources/devtodev` and
+  `macos/devtodev/Sources/devtodev`, with a `Package.swift` per platform. Both
+  build systems read the same files.
+- iOS resolves `DTDAnalytics` from the official Swift package
+  `devtodev-analytics/ios-sdk-2.0` in the same 2.6.x range the podspec uses.
+- macOS keeps a single `DTDAnalytics.xcframework`, now at
+  `macos/devtodev/Frameworks`, shared by the podspec and the Swift package.
+- Added `PrivacyInfo.xcprivacy` for both platforms, shipped through the Swift
+  package resources and through a CocoaPods resource bundle.
+- Raised the declared minimum platforms to iOS 13 and macOS 10.15, matching what
+  Flutter itself requires.
+
 ## 1.0.0
 
 - Initial release of the `devtodev` Flutter plugin wrapping devtodev SDK 2.0+ for iOS, Android, macOS, Windows, and Web.

@@ -73,3 +73,8 @@ app.*.map.json
 **/web/*.dart.js.map
 
 
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved

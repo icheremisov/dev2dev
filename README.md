@@ -49,22 +49,14 @@ dependencies:
 
 #### iOS
 
-Add to your `ios/Podfile`:
+Nothing to add by hand: the plugin's podspec already depends on `DTDAnalytics`,
+and its `Package.swift` depends on the official Swift package
+[`devtodev-analytics/ios-sdk-2.0`](https://github.com/devtodev-analytics/ios-sdk-2.0).
+Both paths resolve the same 2.6.x range, so a CocoaPods build and a Swift Package
+Manager build link the same SDK.
 
-```ruby
-platform :ios, '9.0'
-
-target 'Runner' do
-  use_frameworks!
-  pod 'DTDAnalytics', '~> 2.6.0'
-end
-```
-
-Then run:
-
-```bash
-cd ios && pod install
-```
+Adding `pod 'DTDAnalytics'` to the app's `Podfile` is not needed and pins the
+version in a second place — remove it if a previous integration added it.
 
 #### Android
 
@@ -78,15 +70,12 @@ repositories {
 
 #### macOS
 
-The macOS SDK (`DTDAnalytics.xcframework` version 2.5.1) is included in the plugin repository and automatically configured via CocoaPods. No manual setup is required.
-
-The framework is automatically linked when you run:
-
-```bash
-cd macos && pod install
-```
-
-**Note**: If you're integrating the plugin directly (not via pub.dev), make sure the `macos/Frameworks/DTDAnalytics.xcframework` directory is present in the plugin's repository.
+devtodev does not publish a CocoaPods pod for macOS, so the SDK ships as a
+prebuilt `DTDAnalytics.xcframework` inside this repository, at
+`macos/devtodev/Frameworks/`. That single copy serves both build paths: the
+podspec picks it up as `vendored_frameworks`, `Package.swift` as a
+`binaryTarget`. The SDK version therefore cannot drift between them — updating
+the SDK means replacing that one directory.
 
 #### Windows
 
@@ -283,6 +272,54 @@ final values = await Devtodev.getRemoteConfigValues();
 - ✅ macOS 10.13+
 - ✅ Windows 10+
 - ✅ Web (all modern browsers)
+
+## Apple platforms: layout, Swift Package Manager, privacy manifest
+
+Swift sources for iOS and macOS live in the layout Swift Package Manager
+expects, and CocoaPods reads the very same files:
+
+```
+ios/devtodev/Package.swift
+ios/devtodev/Sources/devtodev/*.swift
+ios/devtodev/Sources/devtodev/PrivacyInfo.xcprivacy
+ios/devtodev.podspec
+
+macos/devtodev/Package.swift
+macos/devtodev/Sources/devtodev/*.swift
+macos/devtodev/Sources/devtodev/PrivacyInfo.xcprivacy
+macos/devtodev/Frameworks/DTDAnalytics.xcframework
+macos/devtodev.podspec
+```
+
+Keeping one copy of the sources is the point: a plugin that carried separate
+files per build system would drift the moment someone fixed a bug in only one
+of them.
+
+### Privacy manifest
+
+`PrivacyInfo.xcprivacy` declares no accessed API types, because the wrapper
+touches none of the required reason APIs — every such call lives inside
+`DTDAnalytics`, which ships its own manifest inside the xcframework. The
+collected data types mirror what the SDK declares, since the wrapper is the
+channel those values travel through.
+
+When the SDK is updated, compare the manifest inside the new xcframework with
+the wrapper's: this file must stay a subset of it.
+
+### Building the example with Swift Package Manager
+
+Swift Package Manager refuses to resolve a package whose directory name differs
+from the package name when the app being built sits inside that directory —
+which is exactly the case for `example/`. Clone this repository into a
+directory named `devtodev` if you intend to build the example with Swift
+Package Manager enabled:
+
+```bash
+git clone https://github.com/icheremisov/dev2dev.git devtodev
+```
+
+Apps that consume the plugin as a dependency are unaffected: the plugin then
+lives in the pub cache, outside the app's directory tree.
 
 ## Example
 

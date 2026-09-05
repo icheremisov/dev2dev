@@ -34,7 +34,7 @@ open Runner.xcworkspace
 
 В Build Settings тестового target:
 - Добавьте `DTDAnalytics` framework
-- Добавьте путь к `ios/Classes/` в `Header Search Paths`
+- Добавьте путь к `ios/devtodev/Sources/devtodev/` в `Header Search Paths`
 - Убедитесь, что `DevtodevPlugin.swift` доступен для тестов
 
 ### Шаг 6: Запустите тесты
