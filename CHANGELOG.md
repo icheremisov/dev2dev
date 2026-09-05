@@ -1,3 +1,10 @@
+## 1.2.1
+
+- Web: слушатель идентификатора снова компилируется. `allowInterop` пропал из
+  `dart:js`, а `dart:js_util` анализатору недоступен, поэтому обёртка
+  Dart-функции делается через `dart:js_interop`, и объект SDK для этого вызова
+  берётся оттуда же: значение js_interop нельзя передать через мост `dart:js`.
+
 ## 1.2.0
 
 - Swift Package Manager support for iOS and macOS alongside CocoaPods: Swift

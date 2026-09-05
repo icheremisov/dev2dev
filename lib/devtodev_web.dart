@@ -1,9 +1,14 @@
 library devtodev_web;
 
 // ignore_for_file: deprecated_member_use
-// dart:js is still the standard way to interact with JavaScript in Flutter Web.
-// Migration to dart:js_interop requires significant code refactoring and is planned for future updates.
+// Взаимодействие с веб-SDK построено на dart:js: перевод на dart:js_interop
+// означает переписать каждый вызов SDK, и это отдельная работа.
+// Исключение — колбэк идентификаторов: Dart-функцию нельзя отдать в
+// JavaScript напрямую, а прежний allowInterop из dart:js больше не
+// существует, поэтому именно этот вызов идёт через dart:js_interop.
 import 'dart:js' as js;
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 import 'package:flutter_web_plugins/flutter_web_plugins.dart';
 import 'package:devtodev/src/devtodev_platform.dart';
 import 'package:devtodev/src/models/dtd_analytics_configuration.dart';
@@ -166,29 +171,32 @@ class DevtodevWeb extends DevtodevPlatform {
   void setIdentifiersListener(DTDIdentifiersListener? listener) {
     _identifiersListener = listener;
 
-    final devtodev = _devtodev;
-    if (devtodev == null) {
+    // Объект SDK берётся через dart:js_interop, а не через _devtodev: обёртка
+    // Dart-функции (`.toJS`) — значение js_interop, и передавать его через мост
+    // dart:js нельзя, конвертер там работает со своим представлением объектов.
+    final sdk = globalContext['devtodev'] as JSObject?;
+    if (sdk == null) {
       return;
     }
 
     if (listener != null) {
-      // Создаем JavaScript функцию-обертку, которая будет вызывать Dart метод
-      // Используем js.allowInterop для создания функции, которую можно передать в JavaScript
-      final jsCallback = js.allowInterop((dynamic devtodevId) {
-        // Преобразуем значение в int (может быть num или int в зависимости от SDK)
-        final id = (devtodevId as num).toInt();
-        _identifiersListener?.didReceiveDevtodevId(id);
-      });
+      void onDevtodevId(JSAny? devtodevId) {
+        // SDK отдаёт число, но в зависимости от версии это int или double.
+        final id = devtodevId.dartify();
+        if (id is num) {
+          _identifiersListener?.didReceiveDevtodevId(id.toInt());
+        }
+      }
 
       try {
-        devtodev.callMethod('setIdentifiersListener', [jsCallback]);
+        sdk.callMethod('setIdentifiersListener'.toJS, onDevtodevId.toJS);
       } catch (e) {
         // Метод может не существовать в некоторых версиях Web SDK
       }
     } else {
       // Если listener удален, передаем null
       try {
-        devtodev.callMethod('setIdentifiersListener', [null]);
+        sdk.callMethod('setIdentifiersListener'.toJS, null);
       } catch (e) {
         // Игнорируем ошибки при удалении listener
       }
