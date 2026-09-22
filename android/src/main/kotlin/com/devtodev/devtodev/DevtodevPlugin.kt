@@ -31,8 +31,7 @@ import com.devtodev.analytics.external.anticheat.DTDVerifyResponse
 import com.devtodev.analytics.external.anticheat.DTDAntiCheat
 import com.devtodev.analytics.external.analytics.DTDIdentifiersListener
 import com.devtodev.analytics.external.abtest.DTDRemoteConfigListener
-import com.devtodev.analytics.external.abtest.DTDRemoteConfigReceiveResult
-import com.devtodev.analytics.external.abtest.DTDRemoteConfigChangeResult
+import com.devtodev.analytics.external.abtest.DTDRemoteConfigUpdate
 
 class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, StreamHandler {
     private lateinit var channel: MethodChannel
@@ -637,21 +636,15 @@ class DevtodevPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, StreamHa
         }
         
         if (hasListener) {
+            // SDK 2.6: initializeWithAbTest заменён на initializeWithRemoteConfig,
+            // у слушателя остался один колбэк onChanged(update).
             val listener = object : DTDRemoteConfigListener {
-                override fun onReceived(result: DTDRemoteConfigReceiveResult) {
-                    // Send to Flutter via EventChannel or callback
-                }
-                
-                override fun onPrepareToChange() {
-                    // Send to Flutter via EventChannel or callback
-                }
-                
-                override fun onChanged(result: DTDRemoteConfigChangeResult, error: Exception?) {
+                override fun onChanged(update: DTDRemoteConfigUpdate) {
                     // Send to Flutter via EventChannel or callback
                 }
             }
             activity?.let {
-                DTDAnalytics.initializeWithAbTest(applicationKey, config, it, listener)
+                DTDAnalytics.initializeWithRemoteConfig(applicationKey, config, it, listener)
                 result.success(null)
             } ?: run {
                 result.error("NO_ACTIVITY", "Activity is not available", null)

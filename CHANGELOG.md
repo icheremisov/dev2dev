@@ -1,3 +1,12 @@
+## 1.2.2
+
+- Android: devtodev SDK поднят с 2.5.2 до 2.6.2 (как ветка 2.6 на iOS).
+  В 2.6 `DTDAnalytics.initializeWithAbTest` заменён на
+  `initializeWithRemoteConfig`, а у `DTDRemoteConfigListener` остался один
+  колбэк `onChanged(DTDRemoteConfigUpdate)` — метод канала
+  `initializeWithAbTest` переведён на новый вызов, слушатель по-прежнему
+  заглушка.
+
 ## 1.2.1
 
 - Web: слушатель идентификатора снова компилируется. `allowInterop` пропал из
